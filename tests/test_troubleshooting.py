@@ -203,7 +203,8 @@ class TroubleshootingTests(unittest.TestCase):
         for row in rows:
             self.assertEqual(row.count("|"), 3, row)
         for term in ("seat", "worker", "lane", "ticket", "spec", "allowed_files", "tier", "verdict", "ledger",
-                     "worktree", "kill switch", "state_dir", "cap", "timer", "seat merge", "CTO stamp"):
+                     "worktree", "kill switch", "state_dir", "cap", "timer", "seat merge", "CTO stamp",
+                     "agent program, agent command", "status check", "branch protection"):
             self.assertIn(f"| {term} |", text)
 
     def test_kill_switch_docs_do_not_overclaim_or_omit_tools(self):

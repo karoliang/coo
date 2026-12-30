@@ -16,6 +16,7 @@ One table for the words used in these pages. If a word in another page is missin
 | author | A worker that changes the code for a ticket and opens the pull request. |
 | spec writer | A worker that reads an unspecced issue and proposes a ticket spec block. It does not change code. |
 | lane | A named kind of worker, such as `author`, `reviewer` or `spec`. Each lane has one command in `[lanes.commands]`. |
+| agent program, agent command | The command configured in `[lanes.commands]` that starts a worker. `coo-init --agent-program` fills in a recipe for Claude, Codex or other. |
 | ticket | A GitHub issue. The issue body is the specification for the change. |
 | spec | The ticket body: one fenced block with `task_class`, `tier`, `allowed_files`, `check`, `expect` and optional `split`. |
 | task_class | `CAN`, `NEEDS-DESIGN` or `OTHER`. `CAN` means one author can finish it in one pull request. |
@@ -38,9 +39,11 @@ One table for the words used in these pages. If a word in another page is missin
 | exact head | The full 40-character commit id a PR points at right now. Gates and verdicts apply to one exact head. |
 | gate | A rule that must pass before a merge, such as a ticket spec, green CI or a recorded verdict. |
 | CI | Continuous integration: checks that run after a push, here GitHub checks on the PR head. |
+| status check | A result GitHub shows on a commit or pull request. `coo-check-post` posts the `coo-check` status. |
 | required check | A check name that GitHub branch protection requires. Only these names count for `coo-ci`. |
+| branch protection | A GitHub rule for a branch. It can require named checks, block force-push and apply the rule to admins. |
 | coo-ci | The script `tools/coo-ci.py`. It prints `ci: green` or `ci: not green: <names>` for the checks required on a PR head. |
-| coo-check | The local gate script for a repository. It runs lint, unit tests and dry runs, then posts a commit status on the PR. |
+| coo-check | The local gate script for a repository. It runs lint, unit tests and dry runs; `coo-check-post` runs it at the PR head and posts the status. |
 | review | An independent read of the pull request diff against the ticket spec. The reviewer follows [the review contract](REVIEW.md). |
 | reviewer | The lane that performs the review. Its session id must differ from every recorded author session. |
 | verdict | The reviewer's last line: `VERDICT: PASS`, `PASS+NOTES`, `FAIL` or `INCONCLUSIVE`, followed by the 40-character head id. |
@@ -71,7 +74,7 @@ One table for the words used in these pages. If a word in another page is missin
 | timer | A cron line, launchd job or systemd timer that runs a coo loop on a schedule. |
 | cap | A limit in `[repos.caps]`, such as how many author workers may run at once. |
 | kill switch | The file `disabled` under `state_dir`. While it exists, the loop, ship, review, verdict, mail, launch-ledger write, labels-apply and cleaner tools stand down. `coo-init`, `coo-check-post`, `coo-apply-guard` and `coo-lane-reference.sh` do not check it. Read-only commands still run. |
-| state_dir | The folder for coo's local state, logs and workers, by default `~/.coo/state`. |
+| state_dir | The folder for coo's local state, logs and workers. `coo-init` writes `~/.coo/state`; if the key is missing, coo falls back to `~/.coo`. |
 | .coo-state marker | The marker file coo creates in a safe `state_dir`. `coo-clean --apply` refuses to delete anything under a folder without it. |
 | mailbox | Plain markdown notes under the mailbox folder that seats use to send each other decisions and asks. |
 | dry run | A run that prints what would happen and changes nothing. |
