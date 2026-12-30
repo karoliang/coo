@@ -1,11 +1,11 @@
 # Publish checklist
 
-The owner and CTO complete this checklist before publishing. Publishing is
-the owner's decision. Keep the repository private until every gate below is complete.
+The repository is public. Use this checklist before any release or later change
+to repository visibility. Publishing is the owner's decision.
 
 ## Owner gate
 
-- [ ] The owner approves the visibility change. No automation changes visibility,
+- [ ] The owner approves any visibility change. No automation changes visibility,
   creates an account, publishes a package, creates a page, or publishes a post.
 - [ ] The CTO confirms the technical gates below are complete before the owner
   changes visibility.
@@ -14,20 +14,14 @@ the owner's decision. Keep the repository private until every gate below is comp
 
 ## CI workflow
 
-- [ ] Restore `push` and `pull_request` triggers in `.github/workflows/ci.yml`.
-- [ ] Widen the matrix to `ubuntu-latest` and `macos-latest`, and Python 3.11,
-  3.12, 3.13, and 3.x.
-- [ ] Remove the private-period workflow comment.
-- [ ] Update or remove `tests/test_ci_workflow.py` so the widened workflow
-  passes its tests.
+- [ ] `.github/workflows/ci.yml` runs on `push` and `pull_request` on Ubuntu and
+  macOS with Python 3.11, 3.12, 3.13 and 3.x.
+- [ ] `tests/test_ci_workflow.py` passes against that workflow.
 
-## Public placeholders
+## Public surface
 
-- [ ] Replace `@your-org/maintainers` and the placeholder comment in
-  `.github/CODEOWNERS` with the intended public owners.
-- [ ] Replace the `your-org` security advisory URL in
-  `.github/ISSUE_TEMPLATE/config.yml`.
-- [ ] Update the `Status: ... unpublished draft` line in README.
+- [ ] `python3 tools/coo-publish-check.py` passes: required public files exist,
+  no placeholder orgs or URLs remain, and README status is current.
 - [ ] Confirm `coo.example.toml` examples name no private organization, person,
   or product.
 

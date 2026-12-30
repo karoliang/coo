@@ -1,6 +1,6 @@
 # How coo works
 
-This page holds the longer explanation moved out of the README. For setup steps, see [setup](setup.md).
+This page holds the longer explanation moved out of the README. For setup steps, see [getting started](getting-started.md); for every setting, see [setup](setup.md).
 
 Status: pre-1.0 (see `VERSION`). coo is extracted from a working setup, so expect rough edges and read `docs/` and [SECURITY.md](../SECURITY.md) before trusting any default. The gates are tested offline against fixtures and temporary git repositories; the live loops have also been exercised from ticket to merge against a practice repository.
 
@@ -38,7 +38,7 @@ tools/coo-ship.sh --dry-run product-a 12 <head-sha> "free-text note for the log"
 
 coo includes a reference worker runtime and also lets you provide two commands named in `[lanes]`: `spawn_cmd` (start `<lane> <repo> <tag> <prompt-file>` in a fresh child worktree) and `list_cmd` (print one live worker title per line, `<lane> <repo> <tag>`). See [lanes](lanes.md). Any terminal multiplexer or agent orchestrator can back them.
 
-The reference spawn/list implementation is [tools/coo-lane-reference.sh](../tools/coo-lane-reference.sh). Follow the [setup guide](setup.md) to configure it and run one live loop.
+The reference spawn/list implementation is [tools/coo-lane-reference.sh](../tools/coo-lane-reference.sh). Follow [getting started](getting-started.md) to configure it and run one live loop; every setting is in [setup](setup.md).
 
 See the [local smoke guide](smoke.md) for the offline live-loop harness.
 
@@ -52,7 +52,7 @@ Requirements: Python 3.11+ as `python3` on your `PATH`, bash, git, and the GitHu
 - Owner gates never self-approve, at any confidence: money or paid services, credentials, legal text, production beyond the normal deploy of an accepted merge, GitHub app grants, sudo, lowering a security floor, customer commitments, destructive production data.
 - Never force-push, not even with lease. Merge the base into the branch instead of rebasing pushed branches. Never merge with admin override.
 - Secrets are never put in prompts, tickets, logs or this repo. Repo lint and gitleaks guard the repo side.
-- A kill-switch file (config `kill_switch`) stops these tools before they change anything: the loops, `coo-ship`, `coo-review`, the verdict ledger, the mailbox, launch ledger writes, `coo-labels --apply` and the cleaners (`--apply`). `coo-init`, `coo-check-post`, `coo-apply-guard` and `coo-lane-reference.sh` do not check it. Read-only commands and dry runs still work.
+- While the kill-switch file (config `kill_switch`) exists, these tools print `STANDING DOWN` and stop: the loops, `coo-ship`, `coo-review`, the verdict ledger, the mailbox, launch ledger writes, `coo-labels --apply` and the cleaners (`--apply`). `coo-init`, `coo-check-post`, `coo-apply-guard` and `coo-lane-reference.sh` do not check it. Read-only commands and dry runs still work.
 - Mailbox seat names are validated (no path separators) and every write is atomic.
 - If unsure, tier up.
 
@@ -62,7 +62,8 @@ Requirements: Python 3.11+ as `python3` on your `PATH`, bash, git, and the GitHu
 coo.example.toml   all site specifics (org, paths, lane commands, caps, trust, tidy)
 tools/             coo scripts for gates, ship, review, checks, setup, loops, ledgers, mail and cleaners
 skills/            ceo, cto, worker agent skills (SKILL.md)
-docs/              four-step, review-tiers, REVIEW (reviewer contract), launch-ledger, apply-guard, union-flow (a pattern), ceo-loop, cto-loop, mailbox, lanes, tidy
+docs/              guides and reference pages; start at docs/README.md
+examples/          practice repository and tickets for getting started
 tests/             stdlib unittest, fixtures, temporary-git-repo tests for the cleaners
 .github/           CI, issue and PR templates, CODEOWNERS, lint denylist
 ```

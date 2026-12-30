@@ -214,6 +214,8 @@ class TroubleshootingTests(unittest.TestCase):
             self.assertNotIn("every coo tool that writes or deletes", lowered, path.name)
             self.assertNotIn("stops every tool", lowered, path.name)
             self.assertNotIn("change repositories or state", lowered, path.name)
+            self.assertNotIn("before changing anything", lowered, path.name)
+            self.assertNotIn("before they change anything", lowered, path.name)
         faq = FAQ.read_text(encoding="utf-8")
         for tool in ("coo-init", "coo-check-post", "coo-apply-guard", "coo-lane-reference.sh"):
             self.assertIn(tool, faq)
