@@ -114,7 +114,7 @@ rules to make a run pass.
 Seat merges refuse those paths and need the CTO countersign instead.
 
 ### `[tier]`
-`[tier.repo_globs]` adds org-specific tier C path globs per repository. Built-in tier rules still apply. See [review tiers](review-tiers.md).
+`[tier.repo_globs]` adds org-specific tier C path globs per repository for `coo-pipeline` spec proposals. The `coo-ship` merge gate currently uses built-in rules only. See [review tiers](review-tiers.md).
 
 ### `[tidy]`
 Cleanup limits for `coo-reap.py`, `coo-clean.py`, and `coo-tidy.sh`: `worktree_dir`,
