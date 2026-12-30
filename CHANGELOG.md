@@ -4,6 +4,8 @@ Keep a Changelog headings, semantic versioning. Entries are one to three lines.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-30
+
 - Public release preparation: public CI triggers and matrix, CODEOWNERS and security contact, neutral licence copyright line, README status.
 - Print full output of a failed `coo-check.sh` step and remove fixed-sleep races from lane tests.
 - Add `tools/coo-demo.py`, an offline loop demo, and reduce the README first screen to the short guide with details in `docs/how-coo-works.md`.
@@ -25,6 +27,11 @@ Keep a Changelog headings, semantic versioning. Entries are one to three lines.
 - Reference lane reworks reuse a clean, unheld worktree on the requested branch and reject dot-only lane, repo, and tag names.
 - CI runs on `push` and `pull_request` across Ubuntu and macOS with Python 3.11, 3.12, 3.13 and 3.x.
 - Update behind PR branches before shipping, re-check the new head, and record carried verdicts with both heads.
+- Add `tools/coo-init.py` to ask seven setup questions, validate the answers, and write a new `coo.toml` without overwriting an existing file.
+- Add `tools/coo-doctor.py` to check tools, sign-in, rights, clones, git name, labels, branch protection, lane commands, timers, and disk with read-only OK or repair lines.
+- Add `docs/getting-started.md` with a tested practice path from an empty folder to a merged pull request, plus `examples/practice/` with tier A, tier B, and refused tickets.
+- Move detailed configuration, state paths, lane contracts, labels, branch protection, timers, and doctor notes into the rewritten `docs/setup.md` reference.
+- Add a success line to `tools/coo-check-post.py` so the practice guide shows a clear result.
 
 ### Added
 - `tools/coo_launches.py`: launch outcome ledger and report (`docs/launch-ledger.md`).

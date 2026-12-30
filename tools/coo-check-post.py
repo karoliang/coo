@@ -161,7 +161,11 @@ def main(argv=None):
         return fail(str(exc))
     if removed.returncode:
         return fail(f"gate status posted, but could not remove temporary worktree: {(removed.stderr or '').strip()}")
-    return 0 if gate_code == 0 else 1
+    if gate_code == 0:
+        print(f"coo-check-post: coo-check success on {head[:7]}")
+        return 0
+    print(f"coo-check-post: coo-check failed on {head[:7]}")
+    return 1
 
 
 def shutil_which(command):
