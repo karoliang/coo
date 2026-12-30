@@ -70,6 +70,14 @@ class LaneReferenceTests(unittest.TestCase):
             time.sleep(0.03)
         self.fail("worker did not finish before the deadline")
 
+    def wait_for_file(self, path):
+        deadline = time.monotonic() + 4
+        while time.monotonic() < deadline:
+            if path.is_file():
+                return
+            time.sleep(0.03)
+        self.fail(f"file was not created before the deadline: {path.name}")
+
     def test_spawn_creates_branch_worktree_output_and_list_registration(self):
         gate = self.new_gate()
         self.write_config(self.gate_command(gate))
@@ -80,7 +88,7 @@ class LaneReferenceTests(unittest.TestCase):
         branch = subprocess.check_output(["git", "-C", str(worktree), "branch", "--show-current"], text=True).strip()
         self.assertEqual(branch, "example-org/issue-4")
         out = self.state / "sample" / "work" / "issue-4-author.out"
-        self.assertTrue(out.is_file())
+        self.wait_for_file(out)
         listing = self.run_tool("list")
         self.assertEqual(listing.returncode, 0, listing.stderr)
         self.assertEqual(listing.stdout.strip(), "author sample issue-4")
