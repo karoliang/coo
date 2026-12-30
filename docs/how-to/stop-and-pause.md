@@ -5,9 +5,11 @@ also removes the timers so the loops do not start again.
 
 ## Pause
 
-Create the kill switch file. While it exists, every coo tool that writes or
-deletes stops and prints `STANDING DOWN`. Read-only commands and dry runs
-still work.
+Create the kill switch file. While it exists, the tools that change
+repositories or coo state print `STANDING DOWN` and stop: autofill,
+pipeline, ship, review, verdict, mail, clean, reap, tidy, and labels with
+`--apply`. `coo-init` and `coo-apply-guard` do not check the switch.
+Read-only commands and dry runs still work.
 
 ```bash
 mkdir -p "$HOME/.coo/state"

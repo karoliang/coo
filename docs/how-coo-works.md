@@ -52,7 +52,7 @@ Requirements: Python 3.11+ as `python3` on your `PATH`, bash, git, and the GitHu
 - Owner gates never self-approve, at any confidence: money or paid services, credentials, legal text, production beyond the normal deploy of an accepted merge, GitHub app grants, sudo, lowering a security floor, customer commitments, destructive production data.
 - Never force-push, not even with lease. Merge the base into the branch instead of rebasing pushed branches. Never merge with admin override.
 - Secrets are never put in prompts, tickets, logs or this repo. Repo lint and gitleaks guard the repo side.
-- A kill-switch file (config `kill_switch`) stops every tool that writes or deletes: the loops, `coo-ship`, the ledger, the mailbox and the cleaners (`--apply`). Read-only commands and dry runs still work.
+- A kill-switch file (config `kill_switch`) stops the tools that change repositories or state: the loops, `coo-ship`, `coo-review`, the ledger, the mailbox, `coo-labels --apply` and the cleaners (`--apply`). `coo-init` and `coo-apply-guard` do not check it. Read-only commands and dry runs still work.
 - Mailbox seat names are validated (no path separators) and every write is atomic.
 - If unsure, tier up.
 
