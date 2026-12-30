@@ -1,0 +1,19 @@
+name: Ticket (spec)
+description: A bounded change, written as coo's own spec. Maintainers label it before automation touches it.
+labels: [needs-triage]
+body:
+  - type: textarea
+    id: spec
+    attributes:
+      label: Spec
+      description: One fenced block with these fields. Real paths only, at most 8 files.
+      value: |
+        ```
+        task_class: CAN
+        tier: B
+        allowed_files: tools/example.py, tests/test_example.py (new)
+        check: python3 -m unittest discover -s tests -q
+        expect: what you can observe when the check passes
+        split: none
+        ```
+    validations: {required: true}

@@ -1,0 +1,4 @@
+# Allowed author and committer emails (fnmatch patterns), one per line.
+coo@example.invalid
+*@users.noreply.github.com
+noreply@github.com

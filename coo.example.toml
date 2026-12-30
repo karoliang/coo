@@ -1,0 +1,96 @@
+# coo.example.toml - copy to ./coo.toml (or ~/.config/coo/coo.toml, or set COO_CONFIG).
+# Every site-specific value lives here. Nothing in tools/ hard-codes an org, host or path.
+
+[site]
+org            = "your-org"                 # GitHub org or user that owns the product repos
+repos_root     = "$HOME/src"                # parent directory holding one clone per product repo
+state_dir      = "$HOME/.coo/state"         # default runtime state root
+# Optional paths default under state_dir: mailbox/, verdicts.jsonl,
+# decisions-log.md, and disabled (kill switch file).
+
+[repos]
+# One entry per product repo. A CEO seat owns each one.
+names = ["product-a", "product-b"]
+# Optional shell command run in a detached PR-head worktree by coo-check-post.
+# Defaults to "tools/coo-check.sh". Examples: "npm test", "python3 -m pytest".
+# check_command = "tools/coo-check.sh"
+
+[repos.caps.default]
+author_live = 6        # max live author workers per repo
+author_per_run = 3     # max launches per autofill run
+sensitive_live = 2     # max live authors on tier C / security tickets
+spec_per_run = 3
+spec_live = 4
+rework_per_run = 2
+
+# Override per repo, for example a repo with a deep backlog:
+# [repos.caps.product-a]
+# author_live = 12
+# author_per_run = 6
+
+[lanes]
+# Lane names are labels used in worker terminal titles: "<lane> <repo> <tag>".
+# Models are examples only; use whatever your provider list approves.
+spawn_cmd      = "tools/coo-lane-reference.sh spawn" # command: <lane> <repo> <tag> <prompt-file>
+list_cmd       = "tools/coo-lane-reference.sh list"  # prints one live worker title per line
+author_lane    = "author"                   # example model: "author-model-small"
+author_lane_big = "author-big"              # larger tier B/C tickets
+reviewer_lane  = "reviewer"                 # example model: "reviewer-model"
+spec_lane      = "spec"                     # read-only spec writer
+seat_review_lanes = ["reviewer", "seat-reviewer"]  # lanes whose verdict may unlock a seat merge on tier B
+security_lanes = ["security"]               # lanes whose verdict counts as the tier C security read; REQUIRED, tier C merges refuse when empty
+
+# The reference launcher runs each command in a detached bash process in its
+# child worktree. Replace these examples with your approved runner commands.
+# Commands receive COO_PROMPT, COO_OUT, COO_LANE, COO_REPO, COO_TAG, COO_WORKTREE.
+# [lanes.commands]
+# author = 'agent-runner --prompt-file "$COO_PROMPT"'
+# author-big = 'agent-runner --prompt-file "$COO_PROMPT"'
+# reviewer = 'agent-runner --prompt-file "$COO_PROMPT"'
+# spec = 'agent-runner --prompt-file "$COO_PROMPT"'
+
+[merge]
+method         = "squash"                   # squash (default) | merge | rebase
+base_branch    = "main"                     # PRs must target this branch
+never_admin    = true                       # never use admin override
+seat_merge     = false                      # allow CEO seats to merge tier A/B when all machine gates pass
+
+[security]
+# Automation only acts on issues whose author is one of these GitHub associations, or that carry the label below.
+# The label must be applied by a maintainer; restrict who can label in your repo settings.
+trusted_associations = ["OWNER", "MEMBER", "COLLABORATOR"]
+trusted_label        = "coo-approved"
+
+[tidy]
+# Runtime cleanup (coo-reap.py, coo-clean.py). All tools are dry-run unless --apply and stand down under the kill switch.
+worktree_dir            = ".worktrees"      # under each repo; the reaper only touches worktrees inside it
+worktree_min_idle_hours = 6
+max_worktrees_per_run   = 20
+max_branches_per_run    = 50
+stale_lane_minutes      = 45
+work_days               = 14                # keep worker prompt/output files this long
+tmp_hours               = 24
+max_deletions_per_run   = 500
+log_max_mb              = 5
+log_archives            = 14
+mailbox_archive_hours   = 720
+disk_soft_gb            = 10
+disk_hard_gb            = 3
+cto_seat                = "cto"
+
+[tier]
+# Extra tier C globs, per repo, on top of the built-in rules.
+[tier.repo_globs]
+# "your-org/product-a" = ["src/billing/**", "infra/**"]
+
+[checks]
+# Required checks used only when branch protection is unreadable. Use the exact
+# required status names for your repo, for example ["coo-check"] when
+# coo-check-post is the required check.
+required_fallback = ["build", "test"]
+advisory_suffix   = "[advisory]"
+fail_age_minutes  = 30
+
+[gates]
+# Paths whose change loosens a gate. Seat merges refuse them; only the CTO stamps them.
+loosening_regex = "(baseline|allowlist|allow-list|ratchet|codeowners|\\.github/|eslint|tsconfig|lefthook|husky|semgrep|ignore)"

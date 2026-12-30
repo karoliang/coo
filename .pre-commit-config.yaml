@@ -1,0 +1,9 @@
+# Optional: `pre-commit install` runs the same offline gate as CI before each commit.
+repos:
+  - repo: local
+    hooks:
+      - id: coo-check
+        name: coo-check
+        entry: tools/coo-check.sh
+        language: system
+        pass_filenames: false

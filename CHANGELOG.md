@@ -1,0 +1,50 @@
+# Changelog
+
+Keep a Changelog headings, semantic versioning. Entries are one to three lines.
+
+## [Unreleased]
+
+- Public release preparation: public CI triggers and matrix, CODEOWNERS and security contact, neutral licence copyright line, README status.
+- Ignore configured coo worktrees during ship fast-forward checks and exclude product worktrees locally.
+- Configure product checks, clean and fast-forward product clones after merges, and default state paths under `state_dir`.
+- Keep `COO_*` placeholders literal in configured lane commands and clarify setup labels, Python login-shell checks, and shipping.
+- Create the configured trusted label with `coo-labels` and remove clean merged-head worktrees after `coo-ship` succeeds.
+- Tell users to retry shortly only when a successful autofill fetch finds no ready-for-author issues.
+- Add `tools/coo-review.py` to run an independent reviewer lane and record its verdict at the exact PR head.
+- Clear inherited `COO_*` variables from reference lane workers, keeping only the six documented worker variables.
+- Add `tools/coo-check-post.py` to run and post the `coo-check` gate at a PR head.
+- Fetch issue and PR author trust fields through REST, validate fake `gh` JSON fields, and audit tool queries against `gh` 2.108.
+- Refuse author lane launches without an allowed local clone identity and run author checks after committing.
+- Add an offline publish preflight, standard label bootstrap tool, and publish checklist.
+- Add an offline live smoke harness with a temporary bare remote and fake `gh` state.
+- Add reference lane spawn/list commands and setup guide, and reject migrations that open their own isolation-level transaction.
+- Added clear Python version and missing command errors, safe worker-list skips, and rough-edge coverage.
+- Reference lane reworks reuse a clean, unheld worktree on the requested branch and reject dot-only lane, repo, and tag names.
+- CI runs on `push` and `pull_request` across Ubuntu and macOS with Python 3.11, 3.12, 3.13 and 3.x.
+- Update behind PR branches before shipping, re-check the new head, and record carried verdicts with both heads.
+
+### Added
+- `tools/coo_launches.py`: launch outcome ledger and report (`docs/launch-ledger.md`).
+- `tools/coo-apply-guard.py`: builds a migration apply file that first runs the approved count query and aborts on a mismatch (`docs/apply-guard.md`).
+- `docs/REVIEW.md`: portable reviewer contract, referenced from the worker skill and review tiers.
+
+## [0.1.1] - 2026-12-20
+
+### Security
+- `coo-clean --apply` refuses unless `state_dir` is safe and holds the `.coo-state` marker coo created.
+- `coo-reap` fails closed when it cannot count unarchived commits.
+- Rework only for same-repo PRs by trusted authors; `coo-allowed-files` trust-checks the ticket and refuses a truncated file list.
+- Tier C refuses when `lanes.security_lanes` is empty. `coo-ship` also checks base branch and head repo, and fails closed on unreadable config.
+- CI gate counts only the required check names (branch protection, else `checks.required_fallback`).
+- Repo lint also scans file names and commit names and messages; `trust` arguments are required.
+- `coo-tidy` has a per-run cap.
+
+## [0.1.0] - 2026-12-20
+
+### Added
+- Ticket-is-the-spec delivery workflow: tier classifier, spec parser, autofill and pipeline loops, ship, verdict ledger, mailbox.
+- Trust gate: automation acts only on issues from owner, member or collaborator, or carrying a maintainer label.
+- `coo-ship` enforces on every merge: exact head, allowed_files, CI green, verdict by a non-author, security verdict for tier C.
+- Author recorded in verdict rows; self-review refused in code.
+- Runtime tidy: worktree reaper, scratch cleanup, log rotation, mailbox archive, disk alarm, stale-lane report (all dry-run by default).
+- Repo hygiene: CI, lint, secret scan, private-identifier denylist, SECURITY, CONTRIBUTING, templates.

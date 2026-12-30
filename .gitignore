@@ -1,0 +1,35 @@
+# bytecode, caches, environments
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.venv/
+venv/
+# local config and secrets (never commit)
+coo.toml
+.env
+.env.*
+!.env.example
+*.local
+*.pem
+*.key
+# runtime state, written by the tools
+.coo/
+state/
+mailbox/
+tmp/
+.worktrees/
+verdicts.jsonl
+decisions-log*.md
+*.out
+*.log
+*.lock
+*.tmp
+*.bak
+*.orig
+# editors and OS
+.DS_Store
+.idea/
+.vscode/
+*.swp

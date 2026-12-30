@@ -1,0 +1,14 @@
+*                              @karoliang
+/tools/tier.py                 @karoliang
+/tools/coo-ship.sh             @karoliang
+/tools/coo_ledger.py           @karoliang
+/tools/coo-verdict.py          @karoliang
+/tools/coo-allowed-files.py    @karoliang
+/tools/coo-ci.py               @karoliang
+/tools/coo_config.py           @karoliang
+/.github/                      @karoliang
+/SECURITY.md                   @karoliang
+/coo.example.toml              @karoliang
+/.gitleaks.toml                @karoliang
+/.github/private-denylist.txt   @karoliang
+/tools/coo-lint-repo.py        @karoliang
