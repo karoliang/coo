@@ -26,10 +26,11 @@ The demo runs the whole loop offline in a throwaway folder with a fake GitHub an
 
 ## Set it up
 
-Follow [getting started](docs/getting-started.md) to connect GitHub, a practice repository and an agent command, then merge your first ticket. Every setting is in the [setup reference](docs/setup.md). To understand the moving parts first, read [how coo works](docs/how-coo-works.md).
+Follow [getting started](docs/getting-started.md) to connect GitHub, a practice repository and an agent command, then merge your first ticket. Every setting is in the [setup reference](docs/setup.md). To understand the moving parts first, read [how coo works](docs/how-coo-works.md). For all pages in one place, see the [documentation index](docs/README.md).
 
 ## How do I ...
 
+- ... find a page? [Documentation index](docs/README.md)
 - ... set up coo from nothing? [Getting started](docs/getting-started.md)
 - ... check an existing setup? [Setup reference](docs/setup.md) and `python3 tools/coo-doctor.py`
 - ... see the whole loop and safety rules? [How coo works](docs/how-coo-works.md)
@@ -51,6 +52,9 @@ Follow [getting started](docs/getting-started.md) to connect GitHub, a practice 
 - ... send mail between seats? [Mailbox](docs/mailbox.md)
 - ... see launch outcomes? [Launch ledger](docs/launch-ledger.md)
 - ... guard a migration? [Apply guard](docs/apply-guard.md)
+- ... understand a stop message? [Troubleshooting](docs/troubleshooting.md)
+- ... look up a word? [Words explained](docs/words.md)
+- ... ask about safety, cost or rights? [FAQ](docs/faq.md)
 
 ## Help
 

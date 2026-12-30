@@ -6,6 +6,8 @@ Keep a Changelog headings, semantic versioning. Entries are one to three lines.
 
 - Add short how-to pages for agent programs, tickets, adding repositories, timers, stopping, failed reviews and checks, tiers, limits, seats, updating, and removing coo.
 - Let the doctor accept launchd and systemd timers as well as cron lines.
+- Add `docs/troubleshooting.md` with every stop message, its meaning and the fix, and a test that compares the list with the tools.
+- Add `docs/words.md`, a one-table glossary, `docs/faq.md` on safety, cost, rights and what coo never does, and `docs/README.md` an index with three paths: look, set up, run already.
 
 ## [0.2.0] - 2026-12-30
 
