@@ -14,6 +14,8 @@ flowchart LR
 
 ## Try it
 
+The demo needs Python 3.11 or newer as `python3` on your `PATH`.
+
 ```bash
 git clone https://github.com/karoliang/coo.git
 cd coo
@@ -24,7 +26,7 @@ The demo runs the whole loop offline in a throwaway folder with a fake GitHub an
 
 ## Set it up
 
-Follow the [setup guide](docs/setup.md). You need Python 3.11 or newer, bash, git, and the GitHub CLI logged in. To understand the moving parts first, read [how coo works](docs/how-coo-works.md).
+Follow the [setup guide](docs/setup.md) to connect GitHub, your repositories and an agent command. To understand the moving parts first, read [how coo works](docs/how-coo-works.md).
 
 ## How do I ...
 

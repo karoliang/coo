@@ -7,6 +7,7 @@ Keep a Changelog headings, semantic versioning. Entries are one to three lines.
 - Public release preparation: public CI triggers and matrix, CODEOWNERS and security contact, neutral licence copyright line, README status.
 - Print full output of a failed `coo-check.sh` step and remove fixed-sleep races from lane tests.
 - Add `tools/coo-demo.py`, an offline loop demo, and reduce the README first screen to the short guide with details in `docs/how-coo-works.md`.
+- State the Python 3.11+ requirement beside the demo and fail clearly before the demo starts on older Python.
 - Ignore configured coo worktrees during ship fast-forward checks and exclude product worktrees locally.
 - Configure product checks, clean and fast-forward product clones after merges, and default state paths under `state_dir`.
 - Keep `COO_*` placeholders literal in configured lane commands and clarify setup labels, Python login-shell checks, and shipping.
