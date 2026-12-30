@@ -6,7 +6,7 @@ The tier is set by `tools/tier.py` from the diff paths. Never by hand. If unsure
 |---|---|---|
 | A mechanical | 1 to 3 files, every one docs or tests, no logic | CI green plus deterministic gates. `coo-ship` still wants a recorded verdict at the head from a non-author.  Sampling a share of tier A for independent review, and demoting an author after a failed sample, is policy for the CTO and is not automated. |
 | B normal code | everything else | CI green plus one independent non-author review at the exact head |
-| C high stakes | migrations or SQL, auth and access policy, money, legal, secrets, CI workflows and `.github/`, deploy config, dependency manifests, workflow gate code, configured repo globs | independent review at the exact head, plus a recorded security verdict, plus the CTO stamp |
+| C high stakes | migrations or SQL, auth and access policy, money, legal, secrets, CI workflows and `.github/`, deploy config, dependency manifests, workflow gate code, configured repo globs | independent review at the exact head, plus a recorded security verdict, plus the CTO stamp (a seat merge refuses tier C and files for-stamp) |
 
 Executable code under `docs/` is code, not documentation (tier B). Add org-specific tier C paths under `[tier.repo_globs]` in the config.
 

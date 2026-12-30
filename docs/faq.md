@@ -6,10 +6,10 @@ Short answers about safety, cost, your rights, and what coo never does. Where a 
 
 coo is local scripts, not a hosted service. It runs with your user account and your `gh` login, so give it only repositories you are willing to let an agent change.
 
-- coo merges only through `tools/coo-ship.sh`. It checks the exact head, the ticket spec and `allowed_files`, required CI, and a recorded independent review; tier C also needs a recorded security verdict, and a seat merge refuses tier C so it goes to the CTO.
+- coo merges only through `tools/coo-ship.sh`. It checks the exact head, the ticket spec and `allowed_files`, required CI, and a recorded independent review. Tier C also needs a recorded security verdict, and tier C goes to the CTO for the stamp and merge: a seat merge refuses tier C and files for-stamp.
 - A reviewer must be a different session from the recorded author. Self-review is refused in code.
 - Automation ignores tickets from strangers unless the author is an owner, member or collaborator, or the ticket has the trust label.
-- A kill switch file stops the coo tools that change repositories or state before they act. The exact list is under [Can I stop it in a hurry?](#can-i-stop-it-in-a-hurry).
+- A kill switch file stops the coo tools listed under [Can I stop it in a hurry?](#can-i-stop-it-in-a-hurry) before they act. Some tools do not check the switch: `coo-init`, `coo-check-post`, `coo-apply-guard` and `coo-lane-reference.sh`.
 - coo does not sandbox your agent. The agent command you configure runs with the permissions you give it. Use a command and account you trust.
 - Read `SECURITY.md` before using coo on a repository you care about. Report problems privately as that file says.
 
@@ -66,7 +66,7 @@ Yes. coo uses your `gh` login, so it can reach whatever repositories that accoun
 
 ## Can I stop it in a hurry?
 
-Touch the kill switch file `$HOME/.coo/state/disabled`. These tools then print `STANDING DOWN` and exit before changing anything: `coo-autofill`, `coo-pipeline`, `coo-ship`, `coo-review`, `coo-verdict`, `coo-mail`, `coo_launches.py` write commands (`launch`, `outcome`, `refuse`), `coo-labels --apply`, and `coo-clean`, `coo-reap`, `coo-tidy` with `--apply`. Tools not on that list do not check the switch: this includes `coo-init`, `coo-check-post`, `coo-apply-guard` and `coo-lane-reference.sh`. Read-only commands and dry runs still work. Remove the file to resume. To stop scheduled runs too, remove the timer lines as shown in [stop and pause](how-to/stop-and-pause.md). A running agent is not killed by the switch; stop it from your agent or terminal tool.
+Touch the kill switch file `$HOME/.coo/state/disabled`. These tools then print `STANDING DOWN` and exit before changing anything: `coo-autofill`, `coo-pipeline`, `coo-ship`, `coo-review`, `coo-verdict`, `coo-mail`, `coo_launches.py` write commands (`launch`, `outcome`, `refuse`), `coo-labels --apply`, and `coo-clean`, `coo-reap`, `coo-tidy` with `--apply`. Tools not on that list do not check the switch; `coo-init`, `coo-check-post`, `coo-apply-guard` and `coo-lane-reference.sh` are examples and can still change files or GitHub. Read-only commands and dry runs still work. Remove the file to resume. To stop scheduled runs too, remove the timer lines as shown in [stop and pause](how-to/stop-and-pause.md). A running agent is not killed by the switch; stop it from your agent or terminal tool.
 
 ## Why did a merge stop even though CI was green?
 

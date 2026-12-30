@@ -45,7 +45,7 @@ The final doctor line is `doctor: <n> OK, <m> need repair` and the exit code is 
 - `coo-check-post: gh returned invalid head SHA for PR <n>`: GitHub gave an unexpected answer. Check `gh auth status` and run again.
 - `coo-check-post: gh is not installed or not on PATH`: install GitHub CLI and put `gh` on `PATH`.
 - `coo-check-post: product clone not found: <path>`: clone the repository under `site.repos_root`, or fix the name.
-- `coo-check-post: could not fetch origin in <path>: <error>`, `coo-check-post: could not fetch head <sha> from origin: <error>`: fixing network, login or remote access in that clone; then rerun.
+- `coo-check-post: could not fetch origin in <path>: <error>`, `coo-check-post: could not fetch head <sha> from origin: <error>`: fix network, login or remote access in that clone, then rerun.
 - `coo-check-post: could not prepare product git exclude or worktree directory: <error>`: the clone's `.git` area is not writable. Fix permissions or disk space.
 - `coo-check-post: could not create detached worktree at <sha>: <error>`: git could not check out that commit. Fetch it and check that the clone is healthy.
 - `coo-check-post: check command '<command>' from repos.check_command is missing`: the test command path does not exist in the repository or on `PATH`. Fix `repos.check_command` in `coo.toml`.
@@ -61,7 +61,7 @@ The final doctor line is `doctor: <n> OK, <m> need repair` and the exit code is 
 - `coo-review: could not read PR information from gh`, `coo-review: could not read linked ticket body through gh REST`: check the PR number, repository name, `gh auth status` and network.
 - `coo-review: PR is missing a valid headRefOid or headRefName`: the PR has no readable head. Push a branch and open the PR again.
 - `coo-review: PR title or body must link a ticket with Closes/Fixes/Resolves #N`: add a line such as `Closes #12` to the PR body or title.
-- `coo-review: author ledger is missing (<path>); refusing review`: no verdict ledger exists yet. Let the loop record the author session first, as in getting started step 13.
+- `coo-review: author ledger is missing (<path>); refusing review`: no verdict ledger exists yet. Let the loop record the author session first, as in getting started step 10.
 - `coo-review: no author session recorded for <branch>; refusing review`: the branch has no recorded author. Record it with `coo-verdict.py author` (autofill and pipeline do it at launch) and run review again.
 - `coo-review: generated reviewer session matches a recorded author session; refusing self-review`: the same session would review its own work. Use a different reviewer session or command.
 - `coo-review: review folder is dirty or not a clean registered worktree; refusing to alter it: <path>`: a leftover `.worktrees/pr<N>-review` folder is dirty or unknown. Inspect it, then remove it by hand if it holds nothing you need.

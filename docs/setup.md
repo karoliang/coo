@@ -50,7 +50,7 @@ file.
 | `mailbox_root` | Default `state_dir/mailbox`. |
 | `verdicts_file` | Default `state_dir/verdicts.jsonl`. |
 | `decisions_log` | Default `state_dir/decisions-log.md`. |
-| `kill_switch` | Default `state_dir/disabled`. Creating this file makes the tools that change repositories or state stand down; dry runs and read-only commands still work. `coo-init`, `coo-check-post`, `coo-apply-guard` and `coo-lane-reference.sh` do not check it. |
+| `kill_switch` | Default `state_dir/disabled`. Creating this file makes the tools listed under [Can I stop it in a hurry?](faq.md#can-i-stop-it-in-a-hurry) stand down; dry runs and read-only commands still work. `coo-init`, `coo-check-post`, `coo-apply-guard` and `coo-lane-reference.sh` do not check it. |
 
 ### `[repos]`
 
