@@ -26,10 +26,12 @@ The demo runs the whole loop offline in a throwaway folder with a fake GitHub an
 
 ## Set it up
 
-Follow the [setup guide](docs/setup.md) to connect GitHub, your repositories and an agent command. To understand the moving parts first, read [how coo works](docs/how-coo-works.md).
+Follow [getting started](docs/getting-started.md) to connect GitHub, a practice repository and an agent command, then merge your first ticket. Every setting is in the [setup reference](docs/setup.md). To understand the moving parts first, read [how coo works](docs/how-coo-works.md).
 
 ## How do I ...
 
+- ... set up coo from nothing? [Getting started](docs/getting-started.md)
+- ... check an existing setup? [Setup reference](docs/setup.md) and `python3 tools/coo-doctor.py`
 - ... see the whole loop and safety rules? [How coo works](docs/how-coo-works.md)
 - ... change the review level? [Review tiers](docs/review-tiers.md)
 - ... connect an agent command? [Lanes](docs/lanes.md)
