@@ -50,6 +50,7 @@ file.
 | `mailbox_root` | Default `state_dir/mailbox`. |
 | `verdicts_file` | Default `state_dir/verdicts.jsonl`. |
 | `decisions_log` | Default `state_dir/decisions-log.md`. |
+| `launches_file` | Optional launch ledger path. Default `state_dir/launches.jsonl`. See [launch ledger](launch-ledger.md). |
 | `kill_switch` | Default `state_dir/disabled`. Creating this file makes the tools listed under [Can I stop it in a hurry?](faq.md#can-i-stop-it-in-a-hurry) stand down; dry runs and read-only commands still work. `coo-init`, `coo-check-post`, `coo-apply-guard` and `coo-lane-reference.sh` do not check it. |
 
 ### `[repos]`
@@ -112,13 +113,14 @@ rules to make a run pass.
 `loosening_regex` lists path patterns considered gate-related for seat merges.
 Seat merges refuse those paths and need the CTO countersign instead.
 
-### `[tidy]`
+### `[tier]`
+`[tier.repo_globs]` adds org-specific tier C path globs per repository. Built-in tier rules still apply. See [review tiers](review-tiers.md).
 
-Cleanup limits for `coo-reap.py`, `coo-clean.py`, and `coo-tidy.sh`:
-`worktree_dir`, `worktree_min_idle_hours`, `max_worktrees_per_run`,
-`max_branches_per_run`, `stale_lane_minutes`, `work_days`, `tmp_hours`,
-`max_deletions_per_run`, `log_max_mb`, `log_archives`, `mailbox_archive_hours`,
-`disk_soft_gb`, `disk_hard_gb`, and `cto_seat`. See [tidy](tidy.md).
+### `[tidy]`
+Cleanup limits for `coo-reap.py`, `coo-clean.py`, and `coo-tidy.sh`: `worktree_dir`,
+`worktree_min_idle_hours`, `max_worktrees_per_run`, `max_branches_per_run`, `stale_lane_minutes`,
+`work_days`, `tmp_hours`, `max_deletions_per_run`, `log_max_mb`, `log_archives`,
+`mailbox_archive_hours`, `disk_soft_gb`, `disk_hard_gb`, and `cto_seat`. See [tidy](tidy.md).
 
 ## Labels and branch protection
 
@@ -191,10 +193,5 @@ changing config, labels, protection, clones, or timers.
 
 ## Related reference
 
-- [Getting started](getting-started.md)
-- [How coo works](how-coo-works.md)
-- [Lanes](lanes.md)
-- [Review tiers](review-tiers.md)
-- [The four-step loop](four-step.md)
-- [Tidy](tidy.md)
-- [Publishing checklist](publish-checklist.md)
+- [Getting started](getting-started.md), [How coo works](how-coo-works.md), [Lanes](lanes.md)
+- [Review tiers](review-tiers.md), [The four-step loop](four-step.md), [Tidy](tidy.md), [Publishing checklist](publish-checklist.md)

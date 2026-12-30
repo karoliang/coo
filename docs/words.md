@@ -16,7 +16,7 @@ One table for the words used in these pages. If a word in another page is missin
 | author | A worker that changes the code for a ticket and opens the pull request. |
 | spec writer | A worker that reads an unspecced issue and proposes a ticket spec block. It does not change code. |
 | lane | A named kind of worker, such as `author`, `reviewer` or `spec`. Each lane has one command in `[lanes.commands]`. |
-| agent program, agent command | The command configured in `[lanes.commands]` that starts a worker. `coo-init --agent-program` fills in a recipe for Claude, Codex or other. |
+| agent program, agent command | The command configured in `[lanes.commands]` that starts a worker. `coo-init --agent-program` fills in a recipe for Claude or Codex; `other` writes a placeholder for you to edit. |
 | ticket | A GitHub issue. The issue body is the specification for the change. |
 | spec | The ticket body: one fenced block with `task_class`, `tier`, `allowed_files`, `check`, `expect` and optional `split`. |
 | task_class | `CAN`, `NEEDS-DESIGN` or `OTHER`. `CAN` means one author can finish it in one pull request. |
@@ -43,7 +43,7 @@ One table for the words used in these pages. If a word in another page is missin
 | required check | A check name that GitHub branch protection requires. Only these names count for `coo-ci`. |
 | branch protection | A GitHub rule for a branch. It can require named checks, block force-push and apply the rule to admins. |
 | coo-ci | The script `tools/coo-ci.py`. It prints `ci: green` or `ci: not green: <names>` for the checks required on a PR head. |
-| coo-check | The local gate script for a repository. It runs lint, unit tests and dry runs; `coo-check-post` runs it at the PR head and posts the status. |
+| coo-check | The local gate script for the coo repository. It runs lint, unit tests and dry runs; a product repository uses its own `repos.check_command`. |
 | review | An independent read of the pull request diff against the ticket spec. The reviewer follows [the review contract](REVIEW.md). |
 | reviewer | The lane that performs the review. Its session id must differ from every recorded author session. |
 | verdict | The reviewer's last line: `VERDICT: PASS`, `PASS+NOTES`, `FAIL` or `INCONCLUSIVE`, followed by the 40-character head id. |

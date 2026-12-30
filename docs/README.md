@@ -15,6 +15,8 @@ Pick a path. You do not need to read everything in order.
 
 ## Set up: install and connect
 
+These pages use `$HOME/coo-work/coo` as the coo clone folder from getting started. Replace it with your clone path if it is different.
+
 1. [Getting started](getting-started.md): 15 steps from an empty folder to a merged practice ticket.
 2. [Setup reference](setup.md): every setting in `coo.toml` and what it does.
 3. Short how-to pages:
