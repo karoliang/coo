@@ -4,6 +4,7 @@ Keep a Changelog headings, semantic versioning. Entries are one to three lines.
 
 ## [Unreleased]
 
+- Print which `coo-check.sh` step is running before the unit tests and name the interrupted step on Ctrl-C or timeout; run review tests with the current interpreter even when `python3` is absent from `PATH`.
 - Add short how-to pages for agent programs, tickets, adding repositories, timers, stopping, failed reviews and checks, tiers, limits, seats, updating, and removing coo.
 - Let the doctor accept launchd and systemd timers as well as cron lines.
 - Add `docs/troubleshooting.md` with every stop message, its meaning and the fix, and a test that compares the list with the tools.

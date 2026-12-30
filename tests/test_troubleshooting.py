@@ -26,7 +26,7 @@ NOT_STOP = {
     "coo-init: edit [lanes.commands] in coo.toml for your agent program",
 }
 SHELL_NOT_STOP = (
-    "ok ", "skip ", "dry-run:", "require a review verdict", "merge via ",
+    "ok ", "run ", "skip ", "dry-run:", "require a review verdict", "merge via ",
     "PR #<> is behind main; merging", "PR #<> files changed on main; running",
     "WARNING:", "merged ", "$(date", "note:", "warning:", "would delete",
     "dry run:", "coo-check: all good",

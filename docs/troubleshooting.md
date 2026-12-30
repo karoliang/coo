@@ -37,6 +37,9 @@ The final doctor line is `doctor: <n> OK, <m> need repair` and the exit code is 
 
 `coo-check: FAILED` and `FAIL <step>`: a local gate step failed; the full output of the step follows the line. Fix that step's finding. `coo-check: all good` means every step passed.
 
+- `run  unit tests`: the unit tests are running quietly; this usually takes one to two minutes and output appears only if the step fails. Seeing this line after `parse tools/tier.py` means the check is still working, not stopped.
+- `coo-check: stopped during <step>`: the check was interrupted while running that step, by Ctrl-C, a closed terminal or a tool timeout. Run the same command again and give it one to two minutes for the unit tests.
+
 ## Check posting (`coo-check-post.py`)
 
 - `coo-check-post: usage: coo-check-post.py REPO PR_OR_SHA`: pass exactly two arguments: a repository name and a PR number or 40-character SHA.
