@@ -9,6 +9,7 @@ Keep a Changelog headings, semantic versioning. Entries are one to three lines.
 - Add `docs/troubleshooting.md` with every stop message, its meaning and the fix, and a test that compares the list with the tools.
 - Add `docs/words.md`, a one-table glossary, `docs/faq.md` on safety, cost, rights and what coo never does, and `docs/README.md` an index with three paths: look, set up, run already.
 - Remove a duplicate worktree exclude helper, unused helpers, a dead config key and a source-text assertion; add `docs/tuning-log.tsv`.
+- Remove an unused `git` helper and `subprocess` import from the verdict ledger.
 
 ## [0.2.0] - 2026-12-30
 
