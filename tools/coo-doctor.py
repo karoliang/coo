@@ -292,23 +292,37 @@ def main(argv=None):
                     found[loop].add("launchd")
     systemd_dir = home / ".config" / "systemd" / "user"
     if systemd_dir.is_dir():
-        timer_texts = []
-        for timer in sorted(systemd_dir.glob("*.timer")):
-            try:
-                timer_texts.append(timer.read_text(encoding="utf-8", errors="replace"))
-            except OSError:
-                continue
-        timer_text = "\n".join(timer_texts)
+        wants_dir = systemd_dir / "timers.target.wants"
+        service_loops = {}
         for service in sorted(systemd_dir.glob("*.service")):
             try:
                 service_text = service.read_text(encoding="utf-8", errors="replace")
             except OSError:
                 continue
-            same_name_timer = (systemd_dir / f"{service.stem}.timer").is_file()
-            if same_name_timer or service.name in timer_text or service.stem in timer_text:
-                for loop in loop_names:
-                    if loop in service_text:
-                        found[loop].add("systemd")
+            loops_here = [loop for loop in loop_names if loop in service_text]
+            if loops_here:
+                service_loops[service.name] = loops_here
+        for timer in sorted(systemd_dir.glob("*.timer")):
+            try:
+                timer_text = timer.read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                continue
+            unit_target = None
+            for line in timer_text.splitlines():
+                match = re.match(r"^\s*Unit\s*=\s*(\S+)\s*$", line)
+                if match:
+                    unit_target = match.group(1)
+            target = unit_target or f"{timer.stem}.service"
+            if target not in service_loops:
+                continue
+            enabled = wants_dir / timer.name
+            try:
+                if not enabled.is_symlink() or enabled.resolve(strict=True) != timer.resolve():
+                    continue
+            except OSError:
+                continue
+            for loop in service_loops[target]:
+                found[loop].add("systemd")
     missing = [loop for loop in loop_names if not found[loop]]
     if missing:
         checker.bad("timers", f"missing timer for {', '.join(missing)}",

@@ -133,7 +133,7 @@ systemctl --user daemon-reload
 
 `python3 tools/coo-doctor.py` accepts the two loops as cron lines, launchd
 plists under `$HOME/Library/LaunchAgents`, or systemd user services with
-matching timer units. After a timer change, run the doctor and run one loop
-by hand once. Logs for the launchd agents are in `/tmp/coo-autofill.log` and
+matching timer units enabled under `timers.target.wants`. After a timer
+change, run the doctor and run one loop by hand once. Logs for the launchd agents are in `/tmp/coo-autofill.log` and
 `/tmp/coo-pipeline.log` when that file is configured. To stop loops, see
 [stop and pause](stop-and-pause.md).

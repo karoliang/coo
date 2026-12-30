@@ -172,7 +172,7 @@ coo clone with `COO_CONFIG` set.
 pipeline loops may create workers or act on live GitHub state, so schedule
 them only after configuration and trust rules are reviewed. The doctor
 accepts cron lines, launchd plists in `~/Library/LaunchAgents`, or systemd
-user services with timer units in `~/.config/systemd/user`; see
+user services with enabled timer units in `~/.config/systemd/user`; see
 [run by itself](how-to/run-by-itself.md) for the unit examples.
 
 ## Doctor

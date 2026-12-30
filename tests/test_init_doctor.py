@@ -371,9 +371,48 @@ class DoctorTests(unittest.TestCase):
         (units / "coo-pipeline.timer").write_text(
             "Unit=coo-pipeline.service\n", encoding="utf-8",
         )
+        wants = units / "timers.target.wants"
+        wants.mkdir()
+        (wants / "coo-autofill.timer").symlink_to("../coo-autofill.timer")
+        (wants / "coo-pipeline.timer").symlink_to("../coo-pipeline.timer")
         result = self.run_doctor(env, config)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("OK timers: autofill and pipeline are scheduled (systemd)", result.stdout)
+
+    def test_doctor_refuses_inactive_or_misconfigured_systemd_timers(self):
+        root, env, state_file, crontab_file, config = self.make_env()
+        self.write_state(state_file, good=True)
+        units = root / "home" / ".config" / "systemd" / "user"
+        units.mkdir(parents=True)
+        (units / "coo-autofill.service").write_text(
+            "ExecStart=/bin/bash -lc 'python3 tools/coo-autofill.py --repo practice'\n",
+            encoding="utf-8",
+        )
+        (units / "coo-autofill.timer").write_text(
+            "Unit=coo-autofill.service\n", encoding="utf-8",
+        )
+        (units / "coo-pipeline.service").write_text(
+            "ExecStart=/bin/bash -lc 'python3 tools/coo-pipeline.py --repo practice'\n",
+            encoding="utf-8",
+        )
+        (units / "coo-pipeline.timer").write_text(
+            "Unit=wrong.service\n", encoding="utf-8",
+        )
+        wants = units / "timers.target.wants"
+        wants.mkdir()
+        (wants / "coo-pipeline.timer").symlink_to("../coo-pipeline.timer")
+        result = self.run_doctor(env, config)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("FAIL timers: missing timer for coo-autofill.py, coo-pipeline.py", result.stdout)
+
+        # Enabling autofill and fixing the pipeline target makes the timers pass.
+        (wants / "coo-autofill.timer").symlink_to("../coo-autofill.timer")
+        (units / "coo-pipeline.timer").write_text(
+            "Unit=coo-pipeline.service\n", encoding="utf-8",
+        )
+        result = self.run_doctor(env, config)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("OK timers", result.stdout)
 
     def test_doctor_missing_config_writes_nothing(self):
         temp = tempfile.TemporaryDirectory(prefix="coo-doctor-empty-")
