@@ -8,7 +8,7 @@ Row kinds:
 A verdict only counts when: its output file re-parses to the same verdict at the same head, the reviewer session is
 not an author recorded for the branch (or named in the row's own author field), and, for lane-restricted checks,
 its lane is allowed. The ledger is a plain local file: keep it mode 0600 and out of reach of worker sessions."""
-import json, os, re, subprocess, time
+import json, os, re, time
 
 LINE = re.compile(r"^\s*verdict:\s*(PASS\+NOTES|PASS|FAIL|INCONCLUSIVE)\s+([0-9a-f]{40})\s*$", re.I | re.M)
 KINDS = ("review", "security")
@@ -72,9 +72,6 @@ def record_verdict(cfg, repo, pr, head, lane, reviewer, author, out, kind="revie
 def record_author(cfg, repo, ref, session):
     if not session or not ref: raise ValueError("--ref and --session are required")
     append(cfg, {"kind": "author", "repo": repo, "ref": ref, "session": session.strip(), "ts": time.strftime("%FT%TZ", time.gmtime())})
-
-def git(cfg, repo, *a):
-    return subprocess.run(["git", "-C", os.path.join(cfg["site"]["repos_root"], repo), *a], capture_output=True, text=True)
 
 def record_carry(cfg, repo, pr, from_head, to_head, kind="review"):
     """Record an explicit carry only when a valid source PASS and output exist."""
