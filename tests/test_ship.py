@@ -188,6 +188,17 @@ class ShipTests(unittest.TestCase):
         self.state["files"] = ["src/auth/x.py"]; self.state["issue"] = SPEC.replace("src/a.py", "src/auth/x.py"); self.verdict(); self.verdict("sec1", "security")
         txt = open(self.cf).read().replace('security_lanes = ["security"]\n', ""); open(self.cf, "w").write(txt)
         r = self.ship(); self.assertEqual(r.returncode, 4, r.stdout + r.stderr); self.assertIn("security_lanes", r.stdout); self.assertFalse(self.merged())
+    def test_configured_repo_glob_makes_seat_merge_refuse_tier_c(self):
+        self.state["files"] = ["src/product/critical.py"]
+        self.state["issue"] = SPEC.replace("src/a.py", "src/product/critical.py")
+        with open(self.cf, "a", encoding="utf-8") as config:
+            config.write('\n[tier.repo_globs]\n"your-org/r" = ["src/product/**"]\n')
+        txt = open(self.cf, encoding="utf-8").read().replace("seat_merge = false", "seat_merge = true")
+        open(self.cf, "w", encoding="utf-8").write(txt)
+        r = self.ship(env={"COO_SEAT": "1"})
+        self.assertEqual(r.returncode, 6, r.stdout + r.stderr)
+        self.assertIn("tier C is CTO-stamped", r.stdout)
+        self.assertFalse(self.merged())
     def test_untrusted_ticket_and_truncated_file_list_refuse(self):
         self.verdict(); self.state["assoc"] = "NONE"; self.assertEqual(self.ship().returncode, 5)
         self.state["assoc"] = "OWNER"; self.state["changed"] = 150; self.assertEqual(self.ship().returncode, 5); self.assertFalse(self.merged())

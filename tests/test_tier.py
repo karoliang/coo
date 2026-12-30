@@ -1,4 +1,4 @@
-import os, sys, unittest
+import os, subprocess, sys, unittest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools"))
 from tier import classify
 
@@ -15,6 +15,11 @@ class TierTests(unittest.TestCase):
             self.assertEqual(self.t([p]), "C", p)
     def test_highest_wins(self): self.assertEqual(self.t(["docs/a.md", "src/auth/x.py"]), "C")
     def test_repo_glob(self): self.assertEqual(self.t(["infra/main.tf"], repo_globs=["infra/**"]), "C")
+    def test_cli_repo_glob(self):
+        script = os.path.join(os.path.dirname(__file__), "..", "tools", "tier.py")
+        r = subprocess.run([sys.executable, script, "--repo-globs-json", '["infra/**"]'], input="infra/main.tf\n", text=True, capture_output=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout.splitlines()[0], "C")
     def test_empty_is_B(self): self.assertEqual(self.t([]), "B")
 
 if __name__ == "__main__": unittest.main()
