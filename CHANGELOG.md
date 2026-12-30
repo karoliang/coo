@@ -4,6 +4,9 @@ Keep a Changelog headings, semantic versioning. Entries are one to three lines.
 
 ## [Unreleased]
 
+- Add short how-to pages for agent programs, tickets, adding repositories, timers, stopping, failed reviews and checks, tiers, limits, seats, updating, and removing coo.
+- Let the doctor accept launchd and systemd timers as well as cron lines.
+
 ## [0.2.0] - 2026-12-30
 
 - Public release preparation: public CI triggers and matrix, CODEOWNERS and security contact, neutral licence copyright line, README status.
