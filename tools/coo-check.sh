@@ -13,10 +13,11 @@ if ! python3 -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 11) e
   echo "coo-check: Python 3.11 or newer is required; found $version"
   exit 1
 fi
-# step LABEL CMD...: run quietly-on-success, print ok/FAIL, remember failure.
+TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
+# step LABEL CMD...: run once, keep output quiet on success, print all of it on failure.
 step() {
   local label=$1; shift
-  if "$@" >/dev/null 2>&1; then echo "ok   $label"; else echo "FAIL $label"; fail=1; "$@" 2>&1 | tail -15; fi
+  if "$@" >"$TMP/step.out" 2>&1; then echo "ok   $label"; else echo "FAIL $label"; cat "$TMP/step.out"; fail=1; fi
 }
 for f in tools/*.sh; do step "bash -n $f" bash -n "$f"; done
 for f in tools/*.py; do step "parse $f" python3 -c "import ast,sys; ast.parse(open(sys.argv[1]).read())" "$f"; done
@@ -28,7 +29,6 @@ if have gitleaks; then
   step "gitleaks history" gitleaks detect --source . --config .gitleaks.toml --redact --no-banner
   step "gitleaks tree" gitleaks detect --source . --config .gitleaks.toml --no-git --redact --no-banner
 else echo "skip gitleaks (not installed)"; fi
-TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 sed "s#\\\$HOME/\\.coo#$TMP#g" coo.example.toml > "$TMP/coo.toml"
 export COO_CONFIG="$TMP/coo.toml"
 step "autofill dry-run" python3 tools/coo-autofill.py --repo product-a --dry-run --fixture tests/fixture.json

@@ -67,6 +67,31 @@ class RoughEdgeTests(unittest.TestCase):
             self.assertIn("gh", r.stderr, tool)
             self.assertNotIn("Traceback", r.stderr + r.stdout, tool)
 
+    def test_coo_check_prints_full_failed_step_output(self):
+        root = os.path.join(self.tmp.name, "check-fixture")
+        tools = os.path.join(root, "tools")
+        tests = os.path.join(root, "tests")
+        os.makedirs(tools)
+        os.makedirs(tests)
+        shutil.copyfile(os.path.join(TOOLS, "coo-check.sh"), os.path.join(tools, "coo-check.sh"))
+        open(os.path.join(tests, "__init__.py"), "w").close()
+        with open(os.path.join(tests, "test_fail.py"), "w") as f:
+            f.write(
+                "import unittest\n"
+                "class Failure(unittest.TestCase):\n"
+                "    def test_fails_after_buffered_output(self):\n"
+                "        print('buffered line\\n' * 30, end='')\n"
+                "        self.fail('specific failure marker')\n"
+            )
+        env = {**os.environ, "PATH": os.path.dirname(sys.executable) + os.pathsep + os.environ.get("PATH", "")}
+        r = subprocess.run(
+            ["/bin/bash", os.path.join(tools, "coo-check.sh")],
+            env=env, capture_output=True, text=True, timeout=120,
+        )
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("FAIL unit tests", r.stdout)
+        self.assertIn("specific failure marker", r.stdout)
+
     def test_old_python_version_guard_message(self):
         code = "import runpy,sys; sys.version_info=(3,10); runpy.run_path(sys.argv[1])"
         r = subprocess.run([sys.executable, "-c", code, os.path.join(TOOLS, "coo_config.py")], capture_output=True, text=True)
