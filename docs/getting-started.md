@@ -173,7 +173,7 @@ HEAD="$(gh pr view 1 --repo "$OWNER/coo-practice" --json headRefOid -q .headRefO
 printf '%s\n' "$HEAD"
 tools/coo-ship.sh coo-practice 1 "$HEAD" "first practice ticket"
 ```
-The first command prints the PR head SHA. The ship lines include
+The `printf` command prints the PR head SHA. The ship lines include
 `allowed-files: ok`, `ci: green`, `ok: ok`, and `merged coo-practice#1 true`,
 followed by the merge commit SHA that GitHub reports. The pull request merges
 with squash and closes the ticket. If ship refuses, it prints the reason: read it, fix the cause, and
