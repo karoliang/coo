@@ -64,21 +64,6 @@ def git(repo_root, *args):
     return run(["git", "-C", str(repo_root), *args])
 
 
-def ensure_worktree_exclude(repo_root):
-    result = git(repo_root, "rev-parse", "--git-path", "info/exclude")
-    if result.returncode:
-        raise OSError("cannot locate product git exclude file")
-    exclude = Path(result.stdout.strip())
-    if not exclude.is_absolute():
-        exclude = repo_root / exclude
-    exclude.parent.mkdir(parents=True, exist_ok=True)
-    exclude.touch(exist_ok=True)
-    lines = exclude.read_text(encoding="utf-8").splitlines()
-    if not any(line.strip() in (".worktrees", ".worktrees/") for line in lines):
-        with exclude.open("a", encoding="utf-8") as stream:
-            stream.write("\n.worktrees/\n")
-
-
 def main():
     if len(sys.argv) != 3 or not sys.argv[2].isdigit() or int(sys.argv[2]) < 1:
         sys.exit("usage: coo-review.py REPO PR (PR must be a positive number)")
@@ -129,7 +114,7 @@ def main():
                 sys.exit(f"coo-review: could not remove clean review worktree: "
                          f"{(removed.stderr or removed.stdout).strip()}")
         try:
-            ensure_worktree_exclude(repo_root)
+            coo_lib.ensure_worktree_exclude(repo_root)
         except OSError as exc:
             sys.exit(f"coo-review: could not prepare product git exclude; refusing worktree creation: {exc}")
         review_dir.parent.mkdir(parents=True, exist_ok=True)

@@ -52,7 +52,6 @@ security_lanes = ["security"]               # lanes whose verdict counts as the 
 [merge]
 method         = "squash"                   # squash (default) | merge | rebase
 base_branch    = "main"                     # PRs must target this branch
-never_admin    = true                       # never use admin override
 seat_merge     = false                      # allow CEO seats to merge tier A/B when all machine gates pass
 
 [security]

@@ -11,7 +11,6 @@ sys.path.insert(0, os.path.dirname(__file__))
 import coo_config, coo_lib, coo_ledger, tier as tiermod
 
 SKIP = {"held", "lane-claimed", "blocked", "owner-decision", "needs-spec", "lane-failed"}
-LABELS = {"ready-for-author": "0e8a16", "lane-claimed": "1d76db", "lane-failed": "b60205", "needs-spec": "d4c5f9", "spec-proposed": "fbca04"}
 PROMPT = """NON-INTERACTIVE RUN: there is no user and no reviewer to answer questions. Change code, run the checks, push the branch and open the PR in this one run. A final message that says you inspected, planned or are blocked on unclear scope, without a pushed branch and PR, counts as a failed run. Inspect briefly (at most ten commands), then edit.
 
 You are an author for {repo} issue #{n}: {title}.

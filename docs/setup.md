@@ -85,8 +85,7 @@ for the optional launch log.
 | Key | Meaning |
 | --- | --- |
 | `method` | `squash`, `merge`, or `rebase`. `coo-ship.sh` refuses any other value. |
-| `base_branch` | Branch pull requests must target. Default `main`. |
-| `never_admin` | Documents the rule that ship never uses admin override; ship enforces it in every mode. |
+| `base_branch` | Branch pull requests must target. Default `main`. `coo-ship.sh` never uses admin override. |
 | `seat_merge` | When true, a CEO seat may merge tier A and B pull requests through the gate checks. Tier C goes to the CTO for the stamp and merge. |
 
 ### `[security]`

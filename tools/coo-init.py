@@ -188,7 +188,6 @@ security = {toml_text(lane_cmd)}
 [merge]
 method = "squash"
 base_branch = {toml_text(branch)}
-never_admin = true
 seat_merge = false
 
 [security]
