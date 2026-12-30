@@ -6,10 +6,10 @@ Short answers about safety, cost, your rights, and what coo never does. Where a 
 
 coo is local scripts, not a hosted service. It runs with your user account and your `gh` login, so give it only repositories you are willing to let an agent change.
 
-- Every merge goes through `tools/coo-ship.sh`. It checks the exact head, the ticket spec and `allowed_files`, required CI, a recorded independent review, and for tier C a recorded security verdict and CTO stamp.
+- coo merges only through `tools/coo-ship.sh`. It checks the exact head, the ticket spec and `allowed_files`, required CI, and a recorded independent review; tier C also needs a recorded security verdict, and a seat merge refuses tier C so it goes to the CTO.
 - A reviewer must be a different session from the recorded author. Self-review is refused in code.
 - Automation ignores tickets from strangers unless the author is an owner, member or collaborator, or the ticket has the trust label.
-- A kill switch file stops every tool that writes or deletes. See [stop and pause](how-to/stop-and-pause.md).
+- A kill switch file stops the coo tools that change repositories or state before they act. The exact list is under [Can I stop it in a hurry?](#can-i-stop-it-in-a-hurry).
 - coo does not sandbox your agent. The agent command you configure runs with the permissions you give it. Use a command and account you trust.
 - Read `SECURITY.md` before using coo on a repository you care about. Report problems privately as that file says.
 

@@ -206,6 +206,16 @@ class TroubleshootingTests(unittest.TestCase):
                      "worktree", "kill switch", "state_dir", "cap", "timer", "seat merge", "CTO stamp"):
             self.assertIn(f"| {term} |", text)
 
+    def test_kill_switch_docs_do_not_overclaim_or_omit_tools(self):
+        for path in (FAQ, DOCS / "setup.md", DOCS / "words.md", DOCS / "how-coo-works.md", DOCS / "how-to" / "stop-and-pause.md"):
+            lowered = path.read_text(encoding="utf-8").lower()
+            self.assertNotIn("every tool that writes or deletes", lowered, path.name)
+            self.assertNotIn("every coo tool that writes or deletes", lowered, path.name)
+            self.assertNotIn("stops every tool", lowered, path.name)
+        faq = FAQ.read_text(encoding="utf-8")
+        for tool in ("coo-init", "coo-check-post", "coo-apply-guard", "coo-lane-reference.sh"):
+            self.assertIn(tool, faq)
+
     def test_faq_covers_safety_cost_rights_and_never_does(self):
         text = FAQ.read_text(encoding="utf-8")
         for phrase in ("## Is coo safe to run?", "## What does it cost?", "## What rights do I keep?", "## What does coo never do?"):
