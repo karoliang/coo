@@ -178,13 +178,13 @@ them only after configuration and trust rules are reviewed.
 repository rights, clones and their base branches, local git name, labels,
 branch protection and required check names, lane commands, timers, and free
 disk. For each lane it checks the shell syntax and finds the program named
-first. For the tested `claude` and `codex` recipes only, it runs `--version` to
-confirm the program starts and writes output without starting an agent run;
-other programs are not executed, keeping the doctor read-only. Branch
-protection must also enforce the rule for admins. Every check prints one line starting with `OK` or `FAIL`; a `FAIL` line
-includes a `fix:` action. The doctor only reads and never prints a token or an
-environment value. Pass `--config PATH` to check a config outside the default
-search path. Run it again after changing config, labels, protection, clones,
+first. It does not run any lane program, keeping the doctor read-only. Starting
+a lane and writing output is checked when the first ticket runs. Branch
+protection must also enforce the rule for admins. Every check prints one line
+starting with `OK` or `FAIL`; a `FAIL` line includes a `fix:` action. The doctor
+only reads and never prints a token or an environment value. Pass `--config
+PATH` to check a config outside the default search path. Run it again after
+changing config, labels, protection, clones,
 or timers.
 
 ## Related reference

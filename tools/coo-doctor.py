@@ -17,7 +17,6 @@ import sys
 sys.dont_write_bytecode = True
 HERE = pathlib.Path(__file__).resolve().parent
 OK_PERMISSIONS = {"ADMIN", "MAINTAIN", "WRITE"}
-SAFE_VERSION_PROBES = {"claude", "codex"}
 
 
 def run(argv, timeout=20, input_text=None):
@@ -250,7 +249,6 @@ def main(argv=None):
         if not isinstance(lanes, dict) or not str(lanes.get(required, "")).strip():
             checker.bad(f"lane {required}", "command is not set", f"set [lanes.commands].{required} in coo.toml")
     if isinstance(lanes, dict):
-        probes = {}
         for lane in sorted(lanes):
             command = str(lanes.get(lane) or "").strip()
             if not command:
@@ -264,31 +262,12 @@ def main(argv=None):
             if not executable:
                 checker.bad(f"lane {lane}", "no program found in command", f"set [lanes.commands].{lane} in coo.toml")
                 continue
+            if shutil.which(executable) is None:
+                checker.bad(f"lane {lane}", f"program not found: {executable}",
+                            f"put {executable} on PATH or fix [lanes.commands].{lane}")
+                continue
             program = pathlib.Path(executable).name
-            resolved = shutil.which(executable)
-            if resolved is None:
-                checker.bad(f"lane {lane}", f"program not found: {program}",
-                            f"put {executable} on PATH or fix [lanes.commands].{lane}")
-                continue
-            if program not in SAFE_VERSION_PROBES:
-                checker.good(f"lane {lane}", f"{program} found; custom program not executed")
-                continue
-            if executable in probes:
-                result = probes[executable]
-            else:
-                result = run([resolved, "--version"], timeout=15)
-                probes[executable] = result
-            if result is None:
-                checker.bad(f"lane {lane}", f"program did not start: {program}",
-                            f"put {executable} on PATH or fix [lanes.commands].{lane}")
-            elif result.returncode != 0:
-                checker.bad(f"lane {lane}", f"program --version exited {result.returncode}",
-                            f"fix [lanes.commands].{lane} or the agent program")
-            elif not ((result.stdout or "") + (result.stderr or "")).strip():
-                checker.bad(f"lane {lane}", "program --version wrote no output",
-                            f"fix [lanes.commands].{lane} or the agent program")
-            else:
-                checker.good(f"lane {lane}", f"{program} starts and writes output")
+            checker.good(f"lane {lane}", f"{program} found; lane program not run by doctor")
 
     crontab = shutil.which("crontab")
     if not crontab:

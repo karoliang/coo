@@ -309,7 +309,7 @@ class DoctorTests(unittest.TestCase):
         self.assertIn("FAIL branch protection example-owner/practice", result.stdout)
         self.assertIn("admins", result.stdout)
 
-    def test_doctor_does_not_execute_custom_lane_programs(self):
+    def test_doctor_does_not_run_lane_programs(self):
         root, env, state_file, crontab_file, config = self.make_env()
         self.write_state(state_file, good=True)
         crontab_file.write_text(
@@ -317,15 +317,22 @@ class DoctorTests(unittest.TestCase):
             "*/5 * * * * cd /tmp/coo && python3 tools/coo-pipeline.py --repo practice\n",
             encoding="utf-8",
         )
-        marker = root / "custom-program-ran"
-        text = config.read_text(encoding="utf-8")
-        original = r'author = "claude -p \"$(cat \"$COO_PROMPT\")\""'
-        replacement = rf'author = "sh -c \"touch {marker}; echo ok\""'
-        self.assertIn(original, text)
-        config.write_text(text.replace(original, replacement, 1), encoding="utf-8")
+        marker = root / "lane-program-ran"
+        probe_bin = root / "probe-bin"
+        probe_bin.mkdir()
+        probe = probe_bin / "claude"
+        probe.write_text(
+            f"#!{sys.executable}\n"
+            "import pathlib, sys\n"
+            f"pathlib.Path({str(marker)!r}).write_text('ran', encoding='utf-8')\n"
+            "print('claude version test')\n",
+            encoding="utf-8",
+        )
+        probe.chmod(0o755)
+        env["PATH"] = str(probe_bin) + os.pathsep + env["PATH"]
         result = self.run_doctor(env, config)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("OK lane author: sh found; custom program not executed", result.stdout)
+        self.assertIn("OK lane author: claude found; lane program not run by doctor", result.stdout)
         self.assertFalse(marker.exists())
 
     def test_doctor_missing_config_writes_nothing(self):
