@@ -30,10 +30,24 @@ class LaneReferenceTests(unittest.TestCase):
         self.prompt = self.root / "prompt.md"
         self.prompt.write_text("do the harmless fixture task\n")
         self.config = self.root / "coo.toml"
-        self.write_config('printf "lane=%s repo=%s tag=%s prompt=%s worktree=%s\\n" "$COO_LANE" "$COO_REPO" "$COO_TAG" "$COO_PROMPT" "$COO_WORKTREE"; sleep 0.5')
+        self.gates = []
+        self.write_config('printf "lane=%s repo=%s tag=%s prompt=%s worktree=%s\\n" "$COO_LANE" "$COO_REPO" "$COO_TAG" "$COO_PROMPT" "$COO_WORKTREE"')
 
     def tearDown(self):
+        for gate in self.gates:
+            gate.touch(exist_ok=True)
         self.tmp.cleanup()
+
+    def new_gate(self):
+        gate = self.root / f"gate-{len(self.gates)}"
+        self.gates.append(gate)
+        return gate
+
+    def gate_command(self, gate):
+        return (
+            'printf "lane=%s repo=%s tag=%s prompt=%s worktree=%s\\n" "$COO_LANE" "$COO_REPO" "$COO_TAG" "$COO_PROMPT" "$COO_WORKTREE"; '
+            f'i=0; while [ ! -f "{gate}" ] && [ "$i" -lt 1500 ]; do sleep 0.02; i=$((i+1)); done'
+        )
 
     def write_config(self, command=None):
         lane = f'\n[lanes.commands]\nauthor = {command!r}\n' if command is not None else "\n[lanes.commands]\n"
@@ -56,7 +70,17 @@ class LaneReferenceTests(unittest.TestCase):
             time.sleep(0.03)
         self.fail("worker did not finish before the deadline")
 
+    def wait_for_file(self, path):
+        deadline = time.monotonic() + 4
+        while time.monotonic() < deadline:
+            if path.is_file():
+                return
+            time.sleep(0.03)
+        self.fail(f"file was not created before the deadline: {path.name}")
+
     def test_spawn_creates_branch_worktree_output_and_list_registration(self):
+        gate = self.new_gate()
+        self.write_config(self.gate_command(gate))
         result = self.run_tool("spawn", "author", "sample", "issue-4", self.prompt)
         self.assertEqual(result.returncode, 0, result.stderr)
         worktree = self.repo / ".worktrees" / "issue-4-author"
@@ -64,16 +88,15 @@ class LaneReferenceTests(unittest.TestCase):
         branch = subprocess.check_output(["git", "-C", str(worktree), "branch", "--show-current"], text=True).strip()
         self.assertEqual(branch, "example-org/issue-4")
         out = self.state / "sample" / "work" / "issue-4-author.out"
-        self.assertTrue(out.is_file())
+        self.wait_for_file(out)
         listing = self.run_tool("list")
         self.assertEqual(listing.returncode, 0, listing.stderr)
         self.assertEqual(listing.stdout.strip(), "author sample issue-4")
+        gate.touch()
+        self.wait_for_workers()
         contents = out.read_text()
         self.assertIn(f"prompt={self.prompt}", contents)
         self.assertIn(f"worktree={worktree}", contents)
-        deadline = time.monotonic() + 4
-        while time.monotonic() < deadline and self.run_tool("list").stdout.strip():
-            time.sleep(0.1)
         listing = self.run_tool("list")
         self.assertEqual(listing.stdout, "")
         entries = list((self.state / "lane-workers").glob("*"))
@@ -243,12 +266,14 @@ class LaneReferenceTests(unittest.TestCase):
         self.assertIn("worktree is dirty", result.stderr)
 
     def test_live_worker_holds_existing_worktree(self):
-        self.write_config("sleep 0.4")
+        gate = self.new_gate()
+        self.write_config(self.gate_command(gate))
         first = self.run_tool("spawn", "author", "sample", "issue-4", self.prompt)
         self.assertEqual(first.returncode, 0, first.stderr)
         second = self.run_tool("spawn", "author", "sample", "issue-4", self.prompt)
         self.assertEqual(second.returncode, 4, second.stderr)
         self.assertIn("held by a live worker", second.stderr)
+        gate.touch()
         self.wait_for_workers()
 
     def test_dot_and_dotdot_names_are_refused(self):
