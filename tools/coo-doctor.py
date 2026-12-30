@@ -269,19 +269,53 @@ def main(argv=None):
             program = pathlib.Path(executable).name
             checker.good(f"lane {lane}", f"{program} found; lane program not run by doctor")
 
+    loop_names = ("coo-autofill.py", "coo-pipeline.py")
+    found = {loop: set() for loop in loop_names}
     crontab = shutil.which("crontab")
-    if not crontab:
-        checker.bad("timers", "crontab command not found", "install cron or schedule the two loops another way")
-    else:
+    if crontab:
         listed = run([crontab, "-l"])
         text = listed.stdout if listed is not None and listed.returncode == 0 else ""
         active = "\n".join(line for line in text.splitlines() if line.strip() and not line.lstrip().startswith("#"))
-        missing = [loop for loop in ("coo-autofill.py", "coo-pipeline.py") if loop not in active]
-        if missing:
-            checker.bad("timers", f"missing crontab entry for {', '.join(missing)}",
-                        "add the two timer lines from docs/getting-started.md with crontab -e")
-        else:
-            checker.good("timers", "autofill and pipeline are scheduled")
+        for loop in loop_names:
+            if loop in active:
+                found[loop].add("cron")
+    home = pathlib.Path.home()
+    launch_dir = home / "Library" / "LaunchAgents"
+    if launch_dir.is_dir():
+        for plist in sorted(launch_dir.glob("*.plist")):
+            try:
+                plist_text = plist.read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                continue
+            for loop in loop_names:
+                if loop in plist_text:
+                    found[loop].add("launchd")
+    systemd_dir = home / ".config" / "systemd" / "user"
+    if systemd_dir.is_dir():
+        timer_texts = []
+        for timer in sorted(systemd_dir.glob("*.timer")):
+            try:
+                timer_texts.append(timer.read_text(encoding="utf-8", errors="replace"))
+            except OSError:
+                continue
+        timer_text = "\n".join(timer_texts)
+        for service in sorted(systemd_dir.glob("*.service")):
+            try:
+                service_text = service.read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                continue
+            same_name_timer = (systemd_dir / f"{service.stem}.timer").is_file()
+            if same_name_timer or service.name in timer_text or service.stem in timer_text:
+                for loop in loop_names:
+                    if loop in service_text:
+                        found[loop].add("systemd")
+    missing = [loop for loop in loop_names if not found[loop]]
+    if missing:
+        checker.bad("timers", f"missing timer for {', '.join(missing)}",
+                    "add the timer lines from docs/getting-started.md, or use launchd or systemd as in docs/how-to/run-by-itself.md")
+    else:
+        methods = sorted({method for loop in loop_names for method in found[loop]})
+        checker.good("timers", f"autofill and pipeline are scheduled ({', '.join(methods)})")
 
     target = repos_root if repos_root.exists() else pathlib.Path.home()
     try:

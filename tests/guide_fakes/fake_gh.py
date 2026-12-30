@@ -443,6 +443,24 @@ def pr_create(data, args):
     return 0
 
 
+def pr_checks(data, args):
+    if not args or not args[0].isdigit():
+        return fail("fake gh pr checks: PR number required")
+    number = args[0]
+    pr = data["prs"].get(number)
+    if pr is None:
+        return fail("Not Found", 1)
+    statuses = data.get("statuses", {}).get(pr["headRefOid"], [])
+    if not statuses:
+        print(f"no checks reported on the '{pr['headRefName']}' branch")
+        return 8
+    for status in statuses:
+        state = str(status.get("state", "PENDING")).lower()
+        result = "pass" if state == "success" else ("fail" if state in ("failure", "error") else "pending")
+        print(f"{status.get('name', 'coo-check')}\t{result}\t{status.get('target_url', '')}")
+    return 0
+
+
 def pr(args):
     data = load()
     if not args:
@@ -453,6 +471,8 @@ def pr(args):
         return pr_list(data, args)
     if args[0] == "create":
         return pr_create(data, args)
+    if args[0] == "checks":
+        return pr_checks(data, args[1:])
     return fail("fake gh pr: unsupported command")
 
 

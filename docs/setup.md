@@ -170,7 +170,10 @@ coo clone with `COO_CONFIG` set.
 `coo-reap.py`, `coo-clean.py`, and `coo-tidy.sh` are dry-run by default. Add
 `--apply` only after reviewing their output and local policy. The autofill and
 pipeline loops may create workers or act on live GitHub state, so schedule
-them only after configuration and trust rules are reviewed.
+them only after configuration and trust rules are reviewed. The doctor
+accepts cron lines, launchd plists in `~/Library/LaunchAgents`, or systemd
+user services with timer units in `~/.config/systemd/user`; see
+[run by itself](how-to/run-by-itself.md) for the unit examples.
 
 ## Doctor
 
@@ -184,8 +187,7 @@ protection must also enforce the rule for admins. Every check prints one line
 starting with `OK` or `FAIL`; a `FAIL` line includes a `fix:` action. The doctor
 only reads and never prints a token or an environment value. Pass `--config
 PATH` to check a config outside the default search path. Run it again after
-changing config, labels, protection, clones,
-or timers.
+changing config, labels, protection, clones, or timers.
 
 ## Related reference
 

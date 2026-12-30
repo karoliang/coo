@@ -335,6 +335,46 @@ class DoctorTests(unittest.TestCase):
         self.assertIn("OK lane author: claude found; lane program not run by doctor", result.stdout)
         self.assertFalse(marker.exists())
 
+    def test_doctor_accepts_launchd_timers_without_cron(self):
+        root, env, state_file, crontab_file, config = self.make_env()
+        self.write_state(state_file, good=True)
+        agents = root / "home" / "Library" / "LaunchAgents"
+        agents.mkdir(parents=True)
+        (agents / "com.example.coo-autofill.plist").write_text(
+            "<plist><string>python3 tools/coo-autofill.py --repo practice</string></plist>\n",
+            encoding="utf-8",
+        )
+        (agents / "com.example.coo-pipeline.plist").write_text(
+            "<plist><string>python3 tools/coo-pipeline.py --repo practice</string></plist>\n",
+            encoding="utf-8",
+        )
+        result = self.run_doctor(env, config)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("OK timers: autofill and pipeline are scheduled (launchd)", result.stdout)
+
+    def test_doctor_accepts_systemd_timers_without_cron(self):
+        root, env, state_file, crontab_file, config = self.make_env()
+        self.write_state(state_file, good=True)
+        units = root / "home" / ".config" / "systemd" / "user"
+        units.mkdir(parents=True)
+        (units / "coo-autofill.service").write_text(
+            "ExecStart=/bin/bash -lc 'python3 tools/coo-autofill.py --repo practice'\n",
+            encoding="utf-8",
+        )
+        (units / "coo-autofill.timer").write_text(
+            "Unit=coo-autofill.service\n", encoding="utf-8",
+        )
+        (units / "coo-pipeline.service").write_text(
+            "ExecStart=/bin/bash -lc 'python3 tools/coo-pipeline.py --repo practice'\n",
+            encoding="utf-8",
+        )
+        (units / "coo-pipeline.timer").write_text(
+            "Unit=coo-pipeline.service\n", encoding="utf-8",
+        )
+        result = self.run_doctor(env, config)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("OK timers: autofill and pipeline are scheduled (systemd)", result.stdout)
+
     def test_doctor_missing_config_writes_nothing(self):
         temp = tempfile.TemporaryDirectory(prefix="coo-doctor-empty-")
         self.addCleanup(temp.cleanup)
