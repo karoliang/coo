@@ -34,15 +34,14 @@ class LaneWorktreeExcludeTests(unittest.TestCase):
         finally:
             case.tearDown()
 
-    def test_check_post_and_review_helpers_write_exclude_without_gitignore(self):
+    def test_shared_helper_writes_exclude_without_gitignore(self):
         with tempfile.TemporaryDirectory() as temp:
             repo = pathlib.Path(temp) / "product"
             subprocess.run(["git", "init", str(repo)], check=True, capture_output=True)
             (repo / ".git" / "info" / "exclude").write_text("", encoding="utf-8")
-            check_post = load("coo-check-post")
-            review = load("coo-review")
-            check_post.ensure_worktree_exclude(repo)
-            review.ensure_worktree_exclude(repo)
+            lib = load("coo_lib")
+            lib.ensure_worktree_exclude(repo)
+            lib.ensure_worktree_exclude(repo)
             exclude = (repo / ".git" / "info" / "exclude").read_text(encoding="utf-8").splitlines()
             self.assertEqual(sum(line.strip() in (".worktrees", ".worktrees/") for line in exclude), 1)
             self.assertFalse((repo / ".gitignore").exists())

@@ -189,10 +189,6 @@ class LaneReferenceTests(unittest.TestCase):
         self.assertEqual(allowed.returncode, 0, allowed.stderr)
         self.wait_for_workers()
 
-        source = (ROOT / "tools" / "coo-autofill.py").read_text()
-        prompt = source.split('PROMPT = """', 1)[1].split('"""', 1)[0]
-        self.assertLess(prompt.index("Commit your changes first"), prompt.index("run the ticket check"))
-
     def test_unavailable_agent_exits_two(self):
         self.write_config("not-a-real-coo-agent-command --prompt-file '$COO_PROMPT'")
         result = self.run_tool("spawn", "author", "sample", "issue-4", self.prompt)

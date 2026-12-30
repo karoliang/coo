@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 import coo_config
+import coo_lib
 
 
 SHA_RE = re.compile(r"[0-9a-f]{40}\Z")
@@ -29,24 +30,6 @@ def run(argv, *, cwd=None, env=None, capture=False):
 def fail(message):
     print(f"coo-check-post: {message}", file=sys.stderr)
     return 1
-
-
-def ensure_worktree_exclude(clone):
-    result = run(["git", "-C", str(clone), "rev-parse", "--git-path", "info/exclude"], capture=True)
-    if result.returncode:
-        raise OSError("cannot locate product git exclude file")
-    exclude = Path(result.stdout.strip())
-    if not exclude.is_absolute():
-        exclude = clone / exclude
-    try:
-        exclude.parent.mkdir(parents=True, exist_ok=True)
-        exclude.touch(exist_ok=True)
-        lines = exclude.read_text(encoding="utf-8").splitlines()
-        if not any(line.strip() in (".worktrees", ".worktrees/") for line in lines):
-            with exclude.open("a", encoding="utf-8") as stream:
-                stream.write("\n.worktrees/\n")
-    except OSError as exc:
-        raise OSError(f"cannot write .worktrees/ to product git exclude file: {exc}") from exc
 
 
 def resolve_head(pr_or_sha, slug):
@@ -93,7 +76,7 @@ def main(argv=None):
         head = resolve_head(pr_or_sha, slug)
     except (SystemExit, KeyError, OSError, ValueError, RuntimeError) as exc:
         return fail(str(exc))
-    if not shutil_which("gh"):
+    if not shutil.which("gh"):
         return fail("gh is not installed or not on PATH")
 
     clone = repos_root / repo
@@ -108,7 +91,7 @@ def main(argv=None):
 
     worktrees = clone / ".worktrees"
     try:
-        ensure_worktree_exclude(clone)
+        coo_lib.ensure_worktree_exclude(clone)
         worktrees.mkdir(parents=True, exist_ok=True)
     except OSError as exc:
         return fail(f"could not prepare product git exclude or worktree directory: {exc}")
@@ -166,11 +149,6 @@ def main(argv=None):
         return 0
     print(f"coo-check-post: coo-check failed on {head[:7]}")
     return 1
-
-
-def shutil_which(command):
-    from shutil import which
-    return which(command)
 
 
 if __name__ == "__main__":

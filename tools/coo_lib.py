@@ -20,14 +20,11 @@ def gh_json(args):
     try: return json.loads(r.stdout)
     except ValueError: return None
 
-def rest_author_fields(data):
-    """Map GitHub REST author fields to the camelCase shape used by coo trust checks."""
-    return {"authorAssociation": data.get("author_association"), "body": data.get("body"),
-            "labels": data.get("labels") or []}
-
 def gh_rest_author(slug, number, kind="issues"):
     """Fetch issue or PR trust inputs through REST. Missing author association stays missing and untrusted."""
-    return rest_author_fields(gh_json(["api", f"repos/{slug}/{kind}/{number}"]) or {})
+    data = gh_json(["api", f"repos/{slug}/{kind}/{number}"]) or {}
+    return {"authorAssociation": data.get("author_association"), "body": data.get("body"),
+            "labels": data.get("labels") or []}
 
 def live_workers(cfg):
     """Titles of live worker terminals, one per line from lanes.list_cmd. Title format: '<lane> <repo> <tag>'."""
@@ -62,6 +59,25 @@ def seat_dir(cfg, seat, sub):
     root = os.path.realpath(cfg["site"]["mailbox_root"]); d = os.path.realpath(os.path.join(root, seat, sub))
     if os.path.commonpath([root, d]) != root: raise ValueError("mailbox path escapes mailbox_root")
     return d
+
+def ensure_worktree_exclude(repo):
+    """Keep the local .worktrees folder out of git status without creating or editing .gitignore."""
+    from pathlib import Path
+    result = sh(["git", "-C", str(repo), "rev-parse", "--git-path", "info/exclude"])
+    if result.returncode:
+        raise OSError("cannot locate product git exclude file")
+    exclude = Path(result.stdout.strip())
+    if not exclude.is_absolute():
+        exclude = Path(repo) / exclude
+    try:
+        exclude.parent.mkdir(parents=True, exist_ok=True)
+        exclude.touch(exist_ok=True)
+        lines = exclude.read_text(encoding="utf-8").splitlines()
+        if not any(line.strip() in (".worktrees", ".worktrees/") for line in lines):
+            with exclude.open("a", encoding="utf-8") as stream:
+                stream.write("\n.worktrees/\n")
+    except OSError as exc:
+        raise OSError(f"cannot write .worktrees/ to product git exclude file: {exc}") from exc
 
 def atomic_write(path, text, mode=0o600):
     tmp = os.path.join(os.path.dirname(path), "." + os.path.basename(path) + ".tmp")
