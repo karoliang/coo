@@ -372,6 +372,11 @@ def main():
     parser = argparse.ArgumentParser(description="Run the coo loop offline in a throwaway folder.")
     parser.add_argument("--bad-change", action="store_true", help="show a change that breaks a check and is refused")
     args = parser.parse_args()
+    if sys.version_info < (3, 11):
+        found = f"{sys.version_info[0]}.{sys.version_info[1]}"
+        print(f"coo demo needs Python 3.11 or newer; found {found}.", file=sys.stderr)
+        print("Install Python 3.11 or newer and make sure python3 --version shows it, then run this command again.", file=sys.stderr)
+        return 1
     try:
         return demo(args.bad_change)
     except DemoError as exc:
