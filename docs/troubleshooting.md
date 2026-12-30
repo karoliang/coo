@@ -30,8 +30,10 @@ Every message a coo tool can print when it stops, what it means, and what to do.
 - `FAIL labels <owner/repo>`: `missing <count> label(s): <names>`, `cannot list labels` or `could not read label list`. Run `python3 tools/coo-labels.py --repo <repo> --apply`.
 - `FAIL branch protection <owner/repo>`: `cannot read protection for <branch>`, `<branch> has no required status checks`, `<branch> does not enforce the rule for admins`, or `required checks <names> do not match [checks].required_fallback`. Fix branch protection as in [getting started](getting-started.md), or set `required_fallback` to the names GitHub reports.
 - `FAIL lane <lane>`: `command is not set`, `command is empty`, `shell syntax error`, `no program found in command` or `program not found: <program>`. Fix `[lanes.commands].<lane>` in `coo.toml`.
-- `FAIL timers`: `missing timer for <loop>`. Add the timer lines from [getting started](getting-started.md), or use launchd or systemd as in [run by itself](how-to/run-by-itself.md).
+- `FAIL timers`: `missing timer for <loops>`. Add the timer lines from [getting started](getting-started.md), or use launchd or systemd as in [run by itself](how-to/run-by-itself.md).
 - `FAIL disk`: `cannot read free disk space` or `<n> GB free, need at least 1 GB`. Free disk space, then run doctor again.
+
+The final doctor line is `doctor: <n> OK, <m> need repair` and the exit code is 1 while any check fails.
 
 `coo-check: FAILED` and `FAIL <step>`: a local gate step failed; the full output of the step follows the line. Fix that step's finding. `coo-check: all good` means every step passed.
 
