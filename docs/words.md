@@ -57,7 +57,7 @@ One table for the words used in these pages. If a word in another page is missin
 | coo-clean, coo-reap, coo-tidy | Maintenance tools that remove stale scratch, worktrees, logs and merged branches. They are dry runs unless given `--apply`. |
 | timer | A cron line, launchd job or systemd timer that runs a coo loop on a schedule. |
 | cap | A limit in `[repos.caps]`, such as how many author workers may run at once. |
-| kill switch | The file `disabled` under `state_dir`. While it exists, the loop, ship, review, verdict, mail, labels-apply and cleaner tools stand down. `coo-init`, `coo-check-post`, `coo-apply-guard` and `coo-lane-reference.sh` do not check it. Read-only commands still run. |
+| kill switch | The file `disabled` under `state_dir`. While it exists, the loop, ship, review, verdict, mail, launch-ledger write, labels-apply and cleaner tools stand down. `coo-init`, `coo-check-post`, `coo-apply-guard` and `coo-lane-reference.sh` do not check it. Read-only commands still run. |
 | state_dir | The folder for coo's local state, logs and workers, by default `~/.coo/state`. |
 | mailbox | Plain markdown notes under the mailbox folder that seats use to send each other decisions and asks. |
 | dry run | A run that prints what would happen and changes nothing. |

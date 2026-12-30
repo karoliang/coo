@@ -7,7 +7,7 @@ also removes the timers so the loops do not start again.
 
 Create the kill switch file. While it exists, these tools print
 `STANDING DOWN` and stop: autofill, pipeline, ship, review, verdict, mail,
-launches, clean, reap, tidy, and labels with `--apply`. These do not check
+the launch ledger write commands, clean, reap, tidy, and labels with `--apply`. These do not check
 the switch: `coo-init`, `coo-check-post`, `coo-apply-guard` and
 `coo-lane-reference.sh`. Read-only commands and dry runs still work.
 

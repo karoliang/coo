@@ -66,7 +66,7 @@ Yes. coo uses your `gh` login, so it can reach whatever repositories that accoun
 
 ## Can I stop it in a hurry?
 
-Touch the kill switch file `$HOME/.coo/state/disabled`. These tools then print `STANDING DOWN` and exit before changing anything: `coo-autofill`, `coo-pipeline`, `coo-ship`, `coo-review`, `coo-verdict`, `coo-mail`, `coo-launches`, `coo-labels --apply`, and `coo-clean`, `coo-reap`, `coo-tidy` with `--apply`. Tools not on that list do not check the switch: this includes `coo-init`, `coo-check-post`, `coo-apply-guard` and `coo-lane-reference.sh`. Read-only commands and dry runs still work. Remove the file to resume. To stop scheduled runs too, remove the timer lines as shown in [stop and pause](how-to/stop-and-pause.md). A running agent is not killed by the switch; stop it from your agent or terminal tool.
+Touch the kill switch file `$HOME/.coo/state/disabled`. These tools then print `STANDING DOWN` and exit before changing anything: `coo-autofill`, `coo-pipeline`, `coo-ship`, `coo-review`, `coo-verdict`, `coo-mail`, `coo_launches.py` write commands (`launch`, `outcome`, `refuse`), `coo-labels --apply`, and `coo-clean`, `coo-reap`, `coo-tidy` with `--apply`. Tools not on that list do not check the switch: this includes `coo-init`, `coo-check-post`, `coo-apply-guard` and `coo-lane-reference.sh`. Read-only commands and dry runs still work. Remove the file to resume. To stop scheduled runs too, remove the timer lines as shown in [stop and pause](how-to/stop-and-pause.md). A running agent is not killed by the switch; stop it from your agent or terminal tool.
 
 ## Why did a merge stop even though CI was green?
 
