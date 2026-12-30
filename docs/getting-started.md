@@ -27,8 +27,9 @@ cd "$HOME/coo-work"
 git clone https://github.com/karoliang/coo.git
 cd coo
 ```
-You should now be in `$HOME/coo-work/coo`. If you already have a coo clone, go
-to that folder instead and continue with step 3 from inside it.
+You should now be in `$HOME/coo-work/coo`. This guide assumes that folder. If
+you already have a coo clone elsewhere, replace `$HOME/coo-work/coo` with its
+path in every later command.
 
 ## 3. Create the practice repository on GitHub
 ```bash
@@ -170,9 +171,9 @@ HEAD="$(gh pr view 1 --repo "$OWNER/coo-practice" --json headRefOid -q .headRefO
 printf '%s\n' "$HEAD"
 tools/coo-ship.sh coo-practice 1 "$HEAD" "first practice ticket"
 ```
-You should see lines that include `allowed-files: ok`, `ci: green`, and
-`merged coo-practice#1`. The pull request merges with squash and closes the
-ticket. If ship refuses, it prints the reason: read it, fix the cause, and
+You should see lines that include `allowed-files: ok`, `ci: green`, `ok: ok`,
+and `merged coo-practice#1 true`, followed by the merge commit SHA. The pull
+request merges with squash and closes the ticket. If ship refuses, it prints the reason: read it, fix the cause, and
 repeat the needed steps above. It never uses admin override.
 
 ## 15. Confirm the merge

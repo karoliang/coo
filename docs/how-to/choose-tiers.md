@@ -8,7 +8,7 @@ tier, coo uses the higher of the claim and the computed tier.
 | --- | --- | --- |
 | A | 1 to 3 files, all docs or tests, no logic | green required checks and a recorded review verdict |
 | B | normal code and anything not A or C | green required checks and one independent review of the exact head |
-| C | migrations or SQL, auth or access rules, money, legal text, secrets, CI workflows, deploy config, dependency manifests, workflow gate code, configured repo paths | green checks, one independent review, a recorded security verdict, and a CTO stamp |
+| C | migrations or SQL, auth or access rules, money, legal text, secrets, CI workflows, deploy config, dependency manifests, workflow gate code, configured repo paths | green checks, one independent review, a recorded security verdict, and the CTO's review and merge (the CTO stamp; a seat cannot merge tier C) |
 
 An author never reviews their own work. Tests and docs still need a recorded
 verdict from another reviewer, even for tier A. Tier C is refused when no

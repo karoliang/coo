@@ -77,7 +77,7 @@ One table for the words used in these pages. If a word in another page is missin
 | dry run | A run that prints what would happen and changes nothing. |
 | redaction | Replacing secret-looking text and long tokens before issue text goes into a prompt or log. |
 | seat merge | A merge of tier A or B run by the CEO seat with `COO_SEAT=1`, only when `merge.seat_merge` is on and all machine gates pass. |
-| CTO stamp | The explicit approval the CTO files for a tier C merge. The seat merge refuses tier C without it. |
+| CTO stamp | The CTO's review and merge approval for tier C work. A seat merge refuses tier C and files for-stamp. |
 | file for-stamp | Send a change to the CTO to ask for that approval instead of merging it from a seat. |
 | gate-loosening path | A file that can weaken checks, such as `.github/`, a lint config or a baseline. Mentioned by `gates.loosening_regex`. |
 | `COO_ALLOW_EXTRA`, `ALLOW_EXTRA:` | A maintainer override for the outside-`allowed_files` refusal only. Set `COO_ALLOW_EXTRA=1` and start the ship note with `ALLOW_EXTRA:`; it is logged and never overrides a missing spec. |

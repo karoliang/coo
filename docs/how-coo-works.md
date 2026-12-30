@@ -2,7 +2,7 @@
 
 This page holds the longer explanation moved out of the README. For setup steps, see [setup](setup.md).
 
-Status: v0.1.1, pre-1.0. coo is extracted from a working setup, so expect rough edges and read `docs/` and [SECURITY.md](../SECURITY.md) before trusting any default. The gates are tested offline against fixtures and temporary git repositories; the live loops have also been exercised from ticket to merge against a practice repository.
+Status: pre-1.0 (see `VERSION`). coo is extracted from a working setup, so expect rough edges and read `docs/` and [SECURITY.md](../SECURITY.md) before trusting any default. The gates are tested offline against fixtures and temporary git repositories; the live loops have also been exercised from ticket to merge against a practice repository.
 
 ## Roles
 
@@ -19,7 +19,7 @@ Seats are long-lived coding-agent sessions. Workers are not: one worker, one dec
 
 1. Ticket. The ticket body is the spec: `task_class`, `tier`, `allowed_files`, `check`, `expect`. No separate design doc for tier A and B.
 2. Author. `coo-autofill` keeps author lanes full from `ready-for-author` tickets. The author runs the ticket check itself and gets at most two reworks before the ticket is held.
-3. CI and review, by tier. Tier is computed from the diff paths, never set by hand. A: CI plus a recorded verdict (configurable). B: one independent review. C: independent review plus a recorded security verdict.
+3. CI and review, by tier. Tier is computed from the diff paths, never set by hand. A: CI plus a recorded verdict (configurable). B: one independent review. C: independent review plus a recorded security verdict; the CTO reviews and merges it (a seat merge files for-stamp).
 4. Merge and close. `coo-ship` verifies the exact head sha, applies every gate, merges (squash by default, configurable), logs. The PR closes the ticket.
 
 `coo-pipeline` writes specs for unspecced issues and sends authors back to PRs whose required checks fail. `coo-reap`, `coo-clean` and `coo-tidy` remove finished worktrees, stale scratch, old logs and merged branches ([tidy](tidy.md)). Run them on a timer; they make no model calls of their own and are dry-run unless `--apply`.
@@ -47,7 +47,7 @@ Requirements: Python 3.11+ as `python3` on your `PATH`, bash, git, and the GitHu
 ## Safety model
 
 - Who can drive an agent. Automation acts only on issues written by an owner, member or collaborator, or labelled by a maintainer (`[security]` in the config, default label `coo-approved`). A stranger's issue never reaches a spec or author worker, and rework only runs for same-repo PRs by trusted authors. "Trusted" means holding a repository role, not necessarily write access. Issue text is passed through a redaction helper before it goes into any prompt.
-- What `coo-ship` enforces on every merge, seat or not: exact head sha, a ticket spec whose `allowed_files` cover the diff (no spec means refusal), required CI green, and a recorded review verdict at that head from a reviewer other than the recorded author. Tier C additionally needs a recorded security verdict from a configured `lanes.security_lanes` (refused when none is set). The PR must target the configured base branch from the same repository, and only the required check names count. The merge note unlocks nothing.
+- What `coo-ship` enforces on every merge, seat or not: exact head sha, a ticket spec whose `allowed_files` cover the diff (no spec means refusal), required CI green, and a recorded review verdict at that head from a reviewer other than the recorded author. Tier C additionally needs a recorded security verdict from a configured `lanes.security_lanes` (refused when none is set); a seat merge refuses tier C and gate-related paths, so those go to the CTO for the stamp and merge. The PR must target the configured base branch from the same repository, and only the required check names count. The merge note unlocks nothing.
 - Independence is enforced in code: verdict rows carry author and reviewer session ids, equal ids are refused, and a reviewer who is a recorded author of the branch does not count. The ledger is a plain local file, so keep it private to the CTO seat and keep branch protection on as a backstop.
 - Owner gates never self-approve, at any confidence: money or paid services, credentials, legal text, production beyond the normal deploy of an accepted merge, GitHub app grants, sudo, lowering a security floor, customer commitments, destructive production data.
 - Never force-push, not even with lease. Merge the base into the branch instead of rebasing pushed branches. Never merge with admin override.
