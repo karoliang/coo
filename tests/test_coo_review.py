@@ -85,7 +85,7 @@ class ReviewTests(unittest.TestCase):
                                 "session": session}) + "\n")
 
     def run_review(self, env=None):
-        return call("python3", str(SCRIPT), "product", "12", env={**self.env, **(env or {})})
+        return call(sys.executable, str(SCRIPT), "product", "12", env={**self.env, **(env or {})})
 
     def rows(self):
         return [json.loads(line) for line in self.ledger.read_text().splitlines()] if self.ledger.exists() else []
@@ -167,9 +167,7 @@ class ReviewTests(unittest.TestCase):
         no_gh.mkdir()
         git = no_gh / "git"
         git.symlink_to("/usr/bin/git")
-        missing_gh_path = os.pathsep.join((str(no_gh), str(Path(sys.executable).parent),
-                                           "/usr/bin", "/bin"))
-        result = self.run_review({"PATH": missing_gh_path})
+        result = self.run_review({"PATH": str(no_gh)})
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("could not read PR information from gh", result.stderr)
         self.assertFalse(any(row["kind"] == "review" for row in self.rows()))

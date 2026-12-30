@@ -13,14 +13,31 @@ if ! python3 -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 11) e
   echo "coo-check: Python 3.11 or newer is required; found $version"
   exit 1
 fi
-TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
+TMP=$(mktemp -d)
+step_pid=""
+step_label="setup"
+# shellcheck disable=SC2329  # called from the signal traps below
+on_stop() {
+  if [ -n "$step_pid" ]; then kill "$step_pid" 2>/dev/null; step_pid=""; fi
+  echo "coo-check: stopped during $step_label"
+  exit "$1"
+}
+trap 'rm -rf "$TMP"' EXIT
+trap 'on_stop 130' INT
+trap 'on_stop 143' TERM
 # step LABEL CMD...: run once, keep output quiet on success, print all of it on failure.
 step() {
   local label=$1; shift
-  if "$@" >"$TMP/step.out" 2>&1; then echo "ok   $label"; else echo "FAIL $label"; cat "$TMP/step.out"; fail=1; fi
+  step_label=$label
+  "$@" >"$TMP/step.out" 2>&1 &
+  step_pid=$!
+  wait "$step_pid"; local rc=$?
+  step_pid=""
+  if [ "$rc" = 0 ]; then echo "ok   $label"; else echo "FAIL $label"; cat "$TMP/step.out"; fail=1; fi
 }
 for f in tools/*.sh; do step "bash -n $f" bash -n "$f"; done
 for f in tools/*.py; do step "parse $f" python3 -c "import ast,sys; ast.parse(open(sys.argv[1]).read())" "$f"; done
+echo "run  unit tests (quiet while they run; usually one to two minutes)"
 step "unit tests" python3 -W ignore -m unittest discover -s tests -q
 step "repo lint" python3 tools/coo-lint-repo.py
 if have shellcheck; then step shellcheck shellcheck tools/*.sh; else echo "skip shellcheck (not installed)"; fi

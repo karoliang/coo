@@ -1,4 +1,4 @@
-import contextlib, io, os, shutil, subprocess, sys, tempfile, unittest
+import contextlib, io, os, shutil, subprocess, sys, tempfile, time, unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools"))
 sys.path.insert(0, os.path.dirname(__file__))
@@ -67,7 +67,7 @@ class RoughEdgeTests(unittest.TestCase):
             self.assertIn("gh", r.stderr, tool)
             self.assertNotIn("Traceback", r.stderr + r.stdout, tool)
 
-    def test_coo_check_prints_full_failed_step_output(self):
+    def check_fixture(self, test_source):
         root = os.path.join(self.tmp.name, "check-fixture")
         tools = os.path.join(root, "tools")
         tests = os.path.join(root, "tests")
@@ -75,22 +75,51 @@ class RoughEdgeTests(unittest.TestCase):
         os.makedirs(tests)
         shutil.copyfile(os.path.join(TOOLS, "coo-check.sh"), os.path.join(tools, "coo-check.sh"))
         open(os.path.join(tests, "__init__.py"), "w").close()
-        with open(os.path.join(tests, "test_fail.py"), "w") as f:
-            f.write(
-                "import unittest\n"
-                "class Failure(unittest.TestCase):\n"
-                "    def test_fails_after_buffered_output(self):\n"
-                "        print('buffered line\\n' * 30, end='')\n"
-                "        self.fail('specific failure marker')\n"
-            )
-        env = {**os.environ, "PATH": os.path.dirname(sys.executable) + os.pathsep + os.environ.get("PATH", "")}
-        r = subprocess.run(
-            ["/bin/bash", os.path.join(tools, "coo-check.sh")],
-            env=env, capture_output=True, text=True, timeout=120,
+        with open(os.path.join(tests, "test_step.py"), "w") as f:
+            f.write(test_source)
+        bin_dir = os.path.join(self.tmp.name, "bin")
+        os.mkdir(bin_dir)
+        os.symlink(sys.executable, os.path.join(bin_dir, "python3"))
+        env = {**os.environ, "PATH": bin_dir + os.pathsep + os.environ.get("PATH", "")}
+        return os.path.join(tools, "coo-check.sh"), env
+
+    def test_coo_check_prints_full_failed_step_output(self):
+        script, env = self.check_fixture(
+            "import unittest\n"
+            "class Failure(unittest.TestCase):\n"
+            "    def test_fails_after_buffered_output(self):\n"
+            "        print('buffered line\\n' * 30, end='')\n"
+            "        self.fail('specific failure marker')\n"
         )
+        r = subprocess.run(["/bin/bash", script], env=env, capture_output=True, text=True, timeout=120)
         self.assertNotEqual(r.returncode, 0)
+        self.assertIn("run  unit tests", r.stdout)
         self.assertIn("FAIL unit tests", r.stdout)
         self.assertIn("specific failure marker", r.stdout)
+
+    def test_coo_check_reports_step_when_stopped(self):
+        marker = os.path.join(self.tmp.name, "started")
+        script, env = self.check_fixture(
+            "import os, time, unittest\n"
+            "class Slow(unittest.TestCase):\n"
+            "    def test_slow(self):\n"
+            "        open(os.environ['COO_TEST_MARKER'], 'w').close()\n"
+            "        time.sleep(30)\n"
+        )
+        env["COO_TEST_MARKER"] = marker
+        proc = subprocess.Popen(
+            ["/bin/bash", script], env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+        )
+        deadline = time.monotonic() + 15
+        while not os.path.exists(marker) and proc.poll() is None and time.monotonic() < deadline:
+            time.sleep(0.02)
+        self.assertTrue(os.path.exists(marker), "slow unit test did not start")
+        proc.terminate()
+        out, err = proc.communicate(timeout=10)
+        self.assertEqual(err, "")
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("run  unit tests", out)
+        self.assertIn("coo-check: stopped during unit tests", out)
 
     def test_old_python_version_guard_message(self):
         code = "import runpy,sys; sys.version_info=(3,10); runpy.run_path(sys.argv[1])"
