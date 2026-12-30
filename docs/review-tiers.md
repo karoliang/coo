@@ -8,7 +8,7 @@ The tier is set by `tools/tier.py` from the diff paths. Never by hand. If unsure
 | B normal code | everything else | CI green plus one independent non-author review at the exact head |
 | C high stakes | migrations or SQL, auth and access policy, money, legal, secrets, CI workflows and `.github/`, deploy config, dependency manifests, workflow gate code, configured repo globs | independent review at the exact head, plus a recorded security verdict, plus the CTO stamp (a seat merge refuses tier C and files for-stamp) |
 
-Executable code under `docs/` is code, not documentation (tier B). Add org-specific tier C paths under `[tier.repo_globs]` in the config.
+Executable code under `docs/` is code, not documentation (tier B). `[tier.repo_globs]` adds org-specific tier C paths that `coo-pipeline` uses when it proposes a spec. The `coo-ship` merge gate currently computes the tier with the built-in rules only.
 
 ## Independence
 

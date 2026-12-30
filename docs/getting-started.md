@@ -146,7 +146,7 @@ again. If the worker stops without a pull request, read
 ```bash
 gh pr list --repo "$OWNER/coo-practice" --state open
 ```
-You should see one open pull request, `#1`, with the title
+You should see one open pull request, `#1`, with a title that includes
 `Add a farewell function`. If you do not see one, read the worker output file
 named in step 10, fix the cause, and run step 10 again.
 
