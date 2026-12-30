@@ -32,7 +32,7 @@ Enforced by `tools/coo-lint-repo.py` (run in `tools/coo-check.sh` and CI) unless
 Ground rules, true of every cleaner below.
 
 1. coo writes only under `state_dir`, the mailbox, its ledger and decision log paths, and each repo's `.worktrees/` directory.
-2. Dry run unless `--apply`. Under the kill switch the cleaners refuse `--apply` (exit 7) and still allow a dry run.
+2. Dry run unless `--apply`. Under the kill switch the cleaners refuse `--apply` with `STANDING DOWN` and still allow a dry run.
 3. Liveness before deletion. A path is live when a worker title from `list_cmd` mentions it, or when anything under it changed
    in the last hour. Unknown liveness (the worker list or `gh` failed) means skip, never delete.
 4. Never `--force`, never `git clean`, never `rm -rf` on a path that is not a strict descendant of the root being cleaned.

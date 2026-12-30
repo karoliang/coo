@@ -19,7 +19,7 @@ Seats are long-lived coding-agent sessions. Workers are not: one worker, one dec
 
 1. Ticket. The ticket body is the spec: `task_class`, `tier`, `allowed_files`, `check`, `expect`. No separate design doc for tier A and B.
 2. Author. `coo-autofill` keeps author lanes full from `ready-for-author` tickets. The author runs the ticket check itself and gets at most two reworks before the ticket is held.
-3. CI and review, by tier. Tier is computed from the diff paths, never set by hand. A: CI plus a recorded verdict (configurable). B: one independent review. C: independent review plus a recorded security verdict; the CTO reviews and merges it (a seat merge files for-stamp).
+3. CI and review, by tier. Tier is computed from the diff paths, never set by hand. A: CI plus a recorded verdict from a reviewer other than the author. B: one independent review. C: independent review plus a recorded security verdict; the CTO reviews and merges it (a seat merge files for-stamp).
 4. Merge and close. `coo-ship` verifies the exact head sha, applies every gate, merges (squash by default, configurable), logs. The PR closes the ticket.
 
 `coo-pipeline` writes specs for unspecced issues and sends authors back to PRs whose required checks fail. `coo-reap`, `coo-clean` and `coo-tidy` remove finished worktrees, stale scratch, old logs and merged branches ([tidy](tidy.md)). Run them on a timer; they make no model calls of their own and are dry-run unless `--apply`.
@@ -60,8 +60,7 @@ Requirements: Python 3.11+ as `python3` on your `PATH`, bash, git, and the GitHu
 
 ```
 coo.example.toml   all site specifics (org, paths, lane commands, caps, trust, tidy)
-tools/             tier, spec, coo-ship, coo-ci, coo-verdict (+ coo_ledger), coo-allowed-files, coo-autofill, coo-pipeline,
-                   coo-mail, coo-tidy, coo-reap, coo-clean, coo-lint-repo, coo-check, coo-demo
+tools/             coo scripts for gates, ship, review, checks, setup, loops, ledgers, mail and cleaners
 skills/            ceo, cto, worker agent skills (SKILL.md)
 docs/              four-step, review-tiers, REVIEW (reviewer contract), launch-ledger, apply-guard, union-flow (a pattern), ceo-loop, cto-loop, mailbox, lanes, tidy
 tests/             stdlib unittest, fixtures, temporary-git-repo tests for the cleaners
