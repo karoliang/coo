@@ -217,7 +217,7 @@ class DoctorTests(unittest.TestCase):
             "issues": {},
             "prs": {},
             "labels": list(self.LABELS) if good else [],
-            "protection": {"required_status_checks": {"contexts": ["coo-check"]}} if good else None,
+            "protection": {"required_status_checks": {"contexts": ["coo-check"]}, "enforce_admins": {"enabled": True}} if good else None,
             "statuses": {},
         }
         state_file.write_text(json.dumps(state), encoding="utf-8")
@@ -282,7 +282,7 @@ class DoctorTests(unittest.TestCase):
         self.assertNotIn("super-secret-token-value", result.stdout + result.stderr)
 
         state = json.loads(state_file.read_text(encoding="utf-8"))
-        state["protection"] = {"required_status_checks": {"contexts": ["build"]}}
+        state["protection"] = {"required_status_checks": {"contexts": ["build"]}, "enforce_admins": True}
         state_file.write_text(json.dumps(state), encoding="utf-8")
         config.write_text(
             config.read_text(encoding="utf-8").replace("no-such-agent-xyz -p", "claude -p"),
@@ -292,6 +292,41 @@ class DoctorTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertIn("FAIL branch protection example-owner/practice", result.stdout)
         self.assertIn("required_fallback", result.stdout)
+
+    def test_doctor_refuses_disabled_admin_enforcement(self):
+        root, env, state_file, crontab_file, config = self.make_env()
+        self.write_state(state_file, good=True)
+        crontab_file.write_text(
+            "*/10 * * * * cd /tmp/coo && python3 tools/coo-autofill.py --repo practice\n"
+            "*/5 * * * * cd /tmp/coo && python3 tools/coo-pipeline.py --repo practice\n",
+            encoding="utf-8",
+        )
+        state = json.loads(state_file.read_text(encoding="utf-8"))
+        state["protection"]["enforce_admins"] = {"enabled": False}
+        state_file.write_text(json.dumps(state), encoding="utf-8")
+        result = self.run_doctor(env, config)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("FAIL branch protection example-owner/practice", result.stdout)
+        self.assertIn("admins", result.stdout)
+
+    def test_doctor_does_not_execute_custom_lane_programs(self):
+        root, env, state_file, crontab_file, config = self.make_env()
+        self.write_state(state_file, good=True)
+        crontab_file.write_text(
+            "*/10 * * * * cd /tmp/coo && python3 tools/coo-autofill.py --repo practice\n"
+            "*/5 * * * * cd /tmp/coo && python3 tools/coo-pipeline.py --repo practice\n",
+            encoding="utf-8",
+        )
+        marker = root / "custom-program-ran"
+        text = config.read_text(encoding="utf-8")
+        original = r'author = "claude -p \"$(cat \"$COO_PROMPT\")\""'
+        replacement = rf'author = "sh -c \"touch {marker}; echo ok\""'
+        self.assertIn(original, text)
+        config.write_text(text.replace(original, replacement, 1), encoding="utf-8")
+        result = self.run_doctor(env, config)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("OK lane author: sh found; custom program not executed", result.stdout)
+        self.assertFalse(marker.exists())
 
     def test_doctor_missing_config_writes_nothing(self):
         temp = tempfile.TemporaryDirectory(prefix="coo-doctor-empty-")

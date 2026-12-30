@@ -17,6 +17,7 @@ import sys
 sys.dont_write_bytecode = True
 HERE = pathlib.Path(__file__).resolve().parent
 OK_PERMISSIONS = {"ADMIN", "MAINTAIN", "WRITE"}
+SAFE_VERSION_PROBES = {"claude", "codex"}
 
 
 def run(argv, timeout=20, input_text=None):
@@ -226,17 +227,23 @@ def main(argv=None):
                 if not contexts:
                     contexts = [c.get("context") for c in (status.get("checks") or [])
                                 if isinstance(c, dict) and isinstance(c.get("context"), str) and c.get("context")]
+                enforce = data.get("enforce_admins")
+                admins_enforced = enforce is True or (isinstance(enforce, dict) and enforce.get("enabled") is True)
             except (ValueError, TypeError, AttributeError):
                 contexts = []
+                admins_enforced = False
             if not contexts:
                 checker.bad(f"branch protection {slug}", f"{base} has no required status checks",
                             "add the coo-check status to required checks (see docs/getting-started.md)")
+            elif not admins_enforced:
+                checker.bad(f"branch protection {slug}", f"{base} does not enforce the rule for admins",
+                            "enable Include administrators or set enforce_admins true in branch protection")
             elif fallback and set(fallback) != set(contexts):
                 checker.bad(f"branch protection {slug}",
                             f"required checks {', '.join(contexts)} do not match [checks].required_fallback",
                             f"set required_fallback to {json.dumps(contexts)} in coo.toml")
             else:
-                checker.good(f"branch protection {slug}", f"{base} requires {', '.join(contexts)}")
+                checker.good(f"branch protection {slug}", f"{base} requires {', '.join(contexts)} and enforces admins")
 
     lanes = coo_config.opt(cfg, "lanes.commands", {}) or {}
     for required in ("author", "reviewer"):
@@ -257,13 +264,22 @@ def main(argv=None):
             if not executable:
                 checker.bad(f"lane {lane}", "no program found in command", f"set [lanes.commands].{lane} in coo.toml")
                 continue
+            program = pathlib.Path(executable).name
+            resolved = shutil.which(executable)
+            if resolved is None:
+                checker.bad(f"lane {lane}", f"program not found: {program}",
+                            f"put {executable} on PATH or fix [lanes.commands].{lane}")
+                continue
+            if program not in SAFE_VERSION_PROBES:
+                checker.good(f"lane {lane}", f"{program} found; custom program not executed")
+                continue
             if executable in probes:
                 result = probes[executable]
             else:
-                result = run([executable, "--version"], timeout=15)
+                result = run([resolved, "--version"], timeout=15)
                 probes[executable] = result
             if result is None:
-                checker.bad(f"lane {lane}", f"program did not start: {pathlib.Path(executable).name}",
+                checker.bad(f"lane {lane}", f"program did not start: {program}",
                             f"put {executable} on PATH or fix [lanes.commands].{lane}")
             elif result.returncode != 0:
                 checker.bad(f"lane {lane}", f"program --version exited {result.returncode}",
@@ -272,7 +288,7 @@ def main(argv=None):
                 checker.bad(f"lane {lane}", "program --version wrote no output",
                             f"fix [lanes.commands].{lane} or the agent program")
             else:
-                checker.good(f"lane {lane}", f"{pathlib.Path(executable).name} starts and writes output")
+                checker.good(f"lane {lane}", f"{program} starts and writes output")
 
     crontab = shutil.which("crontab")
     if not crontab:

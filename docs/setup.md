@@ -177,9 +177,11 @@ them only after configuration and trust rules are reviewed.
 `tools/coo-doctor.py` checks Python, git, bash, gh, config, GitHub sign-in,
 repository rights, clones and their base branches, local git name, labels,
 branch protection and required check names, lane commands, timers, and free
-disk. For each lane it checks the shell syntax, finds the program named first,
-and runs that program with `--version` to confirm it starts and writes output
-without starting an agent run. Every check prints one line starting with `OK` or `FAIL`; a `FAIL` line
+disk. For each lane it checks the shell syntax and finds the program named
+first. For the tested `claude` and `codex` recipes only, it runs `--version` to
+confirm the program starts and writes output without starting an agent run;
+other programs are not executed, keeping the doctor read-only. Branch
+protection must also enforce the rule for admins. Every check prints one line starting with `OK` or `FAIL`; a `FAIL` line
 includes a `fix:` action. The doctor only reads and never prints a token or an
 environment value. Pass `--config PATH` to check a config outside the default
 search path. Run it again after changing config, labels, protection, clones,
