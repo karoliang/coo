@@ -5,6 +5,7 @@ Keep a Changelog headings, semantic versioning. Entries are one to three lines.
 ## [Unreleased]
 
 - Fail closed in `coo-ship` when `tier.repo_globs` has an invalid shape or tier classification fails.
+- Rename the test-only fake `gh` `FAKE_GH_STATE` variable outside the `COO_` prefix so smoke and demo workers keep their fake state after the lane environment scrub; reset smoke per-check product branches and worktrees and add a worker environment test.
 - Print which `coo-check.sh` step is running before the unit tests and name the interrupted step on Ctrl-C or timeout; run review tests with the current interpreter even when `python3` is absent from `PATH`.
 - Add short how-to pages for agent programs, tickets, adding repositories, timers, stopping, failed reviews and checks, tiers, limits, seats, updating, and removing coo.
 - Let the doctor accept launchd and systemd timers as well as cron lines.
