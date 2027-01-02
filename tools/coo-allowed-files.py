@@ -2,7 +2,8 @@
 """coo-allowed-files.py [--finished-job] REPO PR : compare a PR's changed files with the allowed_files of the ticket it closes.
 Exit 0 = inside, 5 = files outside allowed_files, 3 = cannot verify: no ticket, no valid spec, ticket author untrusted
 (coo_lib.trusted), or the file list is truncated (fewer files listed than changedFiles), 4 = no changed files,
-6 = required checks are not green (--finished-job, using coo_lib.finished_job)."""
+6 = required checks are not green (--finished-job, using coo_lib.finished_job; when no required list is known, checks
+whose names end with checks.advisory_suffix are ignored, as in coo-ci.py)."""
 import json, os, re, sys
 sys.path.insert(0, os.path.dirname(__file__))
 import coo_config, coo_lib, spec
@@ -13,9 +14,10 @@ def gh(*a):
         sys.exit((r.stderr or "coo-allowed-files: gh command failed").splitlines()[0])
     return r.stdout
 
-def evaluate(pr, issue_for, trust, required=None):
+def evaluate(pr, issue_for, trust, required=None, advisory_suffix=""):
     """Pure core. issue_for(number) -> issue dict. Returns (rc, message).
-    When `required` is a list (even empty), the shared finished_job check also refuses non-green required checks."""
+    When `required` is a list (even empty), the shared finished_job check also refuses non-green required checks.
+    With no required list, rollup entries ending in `advisory_suffix` are ignored before that check."""
     files = pr.get("files") or []
     changed = pr.get("changedFiles")
     if not isinstance(changed, int) or isinstance(changed, bool) or len(files) < changed:
@@ -30,6 +32,10 @@ def evaluate(pr, issue_for, trust, required=None):
     s, err = spec.parse_spec(issue.get("body"))
     if not s: return 3, f"ticket #{m.group(1)} has no valid spec ({err})"
     if required is not None:
+        if not required and advisory_suffix:
+            rollup = [c for c in (pr.get("statusCheckRollup") or [])
+                      if isinstance(c, dict) and not (c.get("name") or c.get("context") or "").endswith(advisory_suffix)]
+            pr = {**pr, "statusCheckRollup": rollup}
         ok, reason = coo_lib.finished_job(pr, s, required)
         if not ok:
             if reason.startswith("outside allowed_files: "):
@@ -64,7 +70,8 @@ def main():
         v["statusCheckRollup"] = roll.get("statusCheckRollup")
         required = required_names(cfg, slug)
     # gh api issue lookup is centralized in coo_lib.gh_rest_author for consistent REST field mapping.
-    rc, msg = evaluate(v, lambda n: coo_lib.gh_rest_author(slug, n), coo_lib.trust_fn(cfg), required)
+    rc, msg = evaluate(v, lambda n: coo_lib.gh_rest_author(slug, n), coo_lib.trust_fn(cfg), required,
+                       coo_config.opt(cfg, "checks.advisory_suffix", ""))
     print("allowed-files: " + msg); sys.exit(rc)
 
 if __name__ == "__main__": main()

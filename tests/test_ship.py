@@ -195,14 +195,26 @@ class ShipTests(unittest.TestCase):
         self.verdict(); self.set_required(["build", "test"])
         self.state["checks"] = [{"name": "build", "conclusion": "SUCCESS"}]
         r = self.ship(); self.assertEqual(r.returncode, 6, r.stdout + r.stderr); self.assertFalse(self.merged())
+        self.assertIn("allowed-files: checks not green", r.stdout)
         self.state["checks"] = [{"name": "build", "conclusion": "SUCCESS"}, {"name": "test", "conclusion": "FAILURE"}]
         r = self.ship(); self.assertEqual(r.returncode, 6, r.stdout + r.stderr); self.assertFalse(self.merged())
+        self.assertIn("allowed-files: checks not green", r.stdout)
     def test_outside_override_does_not_bypass_missing_checks(self):
         self.verdict(); self.set_required(["build", "test"])
         self.state["files"] = ["src/a.py", "src/b.py"]
         self.state["checks"] = [{"name": "build", "conclusion": "SUCCESS"}]
         r = self.ship("ALLOW_EXTRA: reviewed", env={"COO_ALLOW_EXTRA": "1"})
         self.assertEqual(r.returncode, 6, r.stdout + r.stderr); self.assertFalse(self.merged())
+        self.assertIn("REFUSED: required CI is not green", r.stdout)
+    def test_advisory_check_failure_ignored_when_required_is_empty(self):
+        self.verdict()
+        self.state["checks"] = [{"name": "build", "conclusion": "SUCCESS"}, {"name": "lint [advisory]", "conclusion": "FAILURE"}]
+        r = self.ship(); self.assertEqual(r.returncode, 0, r.stdout + r.stderr); self.assertTrue(self.merged())
+    def test_non_advisory_check_failure_refuses_when_required_is_empty(self):
+        self.verdict()
+        self.state["checks"] = [{"name": "build", "conclusion": "SUCCESS"}, {"name": "lint", "conclusion": "FAILURE"}]
+        r = self.ship(); self.assertEqual(r.returncode, 6, r.stdout + r.stderr); self.assertFalse(self.merged())
+        self.assertIn("allowed-files: checks not green: lint", r.stdout)
     def test_normal_pr_with_green_required_checks_passes(self):
         self.verdict(); self.set_required(["build"])
         r = self.ship(); self.assertEqual(r.returncode, 0, r.stdout + r.stderr); self.assertTrue(self.merged())

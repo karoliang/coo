@@ -1,4 +1,5 @@
-import unittest
+import json, subprocess, unittest
+from unittest.mock import patch
 from helpers import load
 import coo_lib, coo_ledger
 
@@ -8,8 +9,8 @@ SPEC = "```\ntask_class: CAN\ntier: B\nallowed_files: src/a.py\ncheck: true\nexp
 PR = {"body": "Closes #5", "title": "t", "files": [{"path": "src/a.py"}], "changedFiles": 1}
 
 class AllowedFilesTests(unittest.TestCase):
-    def result(self, pr=PR, issue=None, trust=TRUST, required=None):
-        return AF.evaluate(pr, lambda n: issue if issue is not None else {"body": SPEC, "authorAssociation": "OWNER", "labels": []}, trust, required)
+    def result(self, pr=PR, issue=None, trust=TRUST, required=None, advisory_suffix=""):
+        return AF.evaluate(pr, lambda n: issue if issue is not None else {"body": SPEC, "authorAssociation": "OWNER", "labels": []}, trust, required, advisory_suffix)
     def ev(self, pr=PR, issue=None, trust=TRUST, required=None):
         return self.result(pr, issue, trust, required)[0]
     def test_ok(self): self.assertEqual(self.ev(), 0)
@@ -49,6 +50,28 @@ class AllowedFilesTests(unittest.TestCase):
     def test_green_checks_inside_allowed_files_pass(self):
         pr = {**PR, "statusCheckRollup": [{"name": "build", "conclusion": "SUCCESS"}]}
         self.assertEqual(self.result(pr, required=["build"])[0], 0)
+    def test_failing_advisory_check_ignored_when_required_empty(self):
+        pr = {**PR, "statusCheckRollup": [{"name": "build", "conclusion": "SUCCESS"}, {"name": "lint [advisory]", "conclusion": "FAILURE"}]}
+        rc, msg = self.result(pr, required=[], advisory_suffix="[advisory]")
+        self.assertEqual(rc, 0, msg)
+    def test_failing_non_advisory_check_refused_when_required_empty(self):
+        pr = {**PR, "statusCheckRollup": [{"name": "build", "conclusion": "SUCCESS"}, {"name": "lint", "conclusion": "FAILURE"}]}
+        rc, msg = self.result(pr, required=[], advisory_suffix="[advisory]")
+        self.assertEqual(rc, 6); self.assertIn("checks not green: lint", msg)
+
+class RequiredNamesTests(unittest.TestCase):
+    def test_protection_contexts_used_when_present(self):
+        cfg = {"checks": {"required_fallback": ["fallback"]}}
+        ok = subprocess.CompletedProcess(["gh", "api"], 0, json.dumps({"required_status_checks": {"contexts": ["build", "lint"]}}), "")
+        with patch.object(AF.coo_lib, "sh", return_value=ok):
+            self.assertEqual(AF.required_names(cfg, "example/repo"), ["build", "lint"])
+    def test_bad_protection_json_falls_back(self):
+        cfg = {"checks": {"required_fallback": ["build"]}}
+        for out in ("not json", json.dumps({}), json.dumps({"required_status_checks": {"contexts": None}})):
+            with self.subTest(out=out):
+                bad = subprocess.CompletedProcess(["gh", "api"], 0, out, "")
+                with patch.object(AF.coo_lib, "sh", return_value=bad):
+                    self.assertEqual(AF.required_names(cfg, "example/repo"), ["build"])
 
 class ReworkTrustTests(unittest.TestCase):
     def test_pr_trusted(self):

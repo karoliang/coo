@@ -95,7 +95,7 @@ The final doctor line is `doctor: <n> OK, <m> need repair` and the exit code is 
 ## Ticket files (`coo-allowed-files.py` and `spec.py`)
 
 - `allowed-files: OUTSIDE <paths>`: the PR changes files not listed in the ticket's `allowed_files`. Move the change back inside the list, or update the ticket first.
-- `allowed-files: no changed files in PR; refusing an empty diff`: the PR has zero changed files or an empty file list. Push the intended change so the PR has a real diff; an empty PR cannot merge.
+- `allowed-files: no changed files in PR; refusing an empty diff`: the PR has zero changed files (`changedFiles` below 1). Push the intended change so the PR has a real diff; an empty PR cannot merge. An empty file list with a positive `changedFiles` is reported by the truncated line below instead.
 - `allowed-files: checks not green: <names>`: `coo-ship` runs the finished-job check, and a required check failed, is pending, did not run, or no check result was reported. Wait for the checks or fix the named ones.
 - `allowed-files: no linked ticket`: the PR body or title does not say `Closes #N`, `Fixes #N` or `Resolves #N`. Add the link.
 - `allowed-files: ticket #<n> was not written or approved by a trusted author`: ask a repository owner, member or collaborator to write or approve the ticket, or add the trust label.

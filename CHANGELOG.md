@@ -4,7 +4,7 @@ Keep a Changelog headings, semantic versioning. Entries are one to three lines.
 
 ## [Unreleased]
 
-- Refuse an empty diff at the merge gate: `coo-allowed-files.py` rejects a PR with zero changed files, and `coo-ship.sh` applies the shared `finished_job` check so an empty PR, files outside `allowed_files`, or missing, pending or failing required checks are refused; the outside-files override never bypasses an empty diff or missing checks.
+- Refuse an empty diff at the merge gate: `coo-allowed-files.py` rejects a PR with zero changed files, and `coo-ship.sh` applies the shared `finished_job` check so an empty PR, files outside `allowed_files`, or missing, pending or failing required checks are refused; the outside-files override never bypasses an empty diff or missing checks; advisory checks stay ignored when no required check list is configured.
 - Require a finished author job to pass one shared check: a PR exists, has changed files, a complete file list inside `allowed_files`, and green required checks; autofill retries a failing PR and records `pr_opened`, `failed` or `no_change` in the optional launch ledger.
 - Fail closed in `coo-ship` when `tier.repo_globs` has an invalid shape or tier classification fails.
 - Rename the test-only fake `gh` `FAKE_GH_STATE` variable outside the `COO_` prefix so smoke and demo workers keep their fake state after the lane environment scrub; reset smoke per-check product branches and worktrees and add a worker environment test.
