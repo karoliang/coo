@@ -8,7 +8,7 @@ class Smoke:
   self.bin=self.root/'bin';self.bin.mkdir();gh=self.bin/'gh';gh.write_text(f'#!/bin/sh\nexec {sys.executable} {ROOT / "tests/smoke/fake_gh.py"} "$@"\n');gh.chmod(0o755);self.state_file=self.root/'gh.json';self.write_state();self.config=self.root/'coo.toml';agent=ROOT/'tests/smoke/agent.py'
   self.config.write_text(f'''[site]\norg="example-org"\nrepos_root="{self.repos}"\nstate_dir="{self.state_dir}"\nmailbox_root="{self.root/'mailbox'}"\nverdicts_file="{self.root/'verdicts.jsonl'}"\ndecisions_log="{self.root/'decisions.md'}"\nkill_switch="{self.root/'disabled'}"\n[repos]\nnames=["product"]\n[repos.caps.default]\nauthor_live=4\nauthor_per_run=4\nsensitive_live=2\nspec_per_run=4\nspec_live=4\nrework_per_run=2\n[lanes]\nspawn_cmd="tools/coo-lane-reference.sh spawn"\nlist_cmd="tools/coo-lane-reference.sh list"\nauthor_lane="author"\nauthor_lane_big="author-big"\nreviewer_lane="reviewer"\nspec_lane="spec"\nseat_review_lanes=["reviewer"]\nsecurity_lanes=["security"]\n[lanes.commands]\nauthor="{sys.executable} {agent}"\nauthor-big="{sys.executable} {agent}"\nspec="{sys.executable} {agent}"\nreviewer="{sys.executable} {agent}"\nsecurity="{sys.executable} {agent}"\n[merge]\nmethod="squash"\nbase_branch="main"\nseat_merge=true\n[security]\ntrusted_associations=["OWNER","MEMBER","COLLABORATOR"]\ntrusted_label="coo-approved"\n[checks]\nrequired_fallback=["build","test"]\nfail_age_minutes=0\n[gates]\nloosening_regex="(baseline|allowlist|codeowners|\\\\.github/)"\n[tidy]\nworktree_min_idle_hours=0\nmax_worktrees_per_run=20\nworktree_dir=".worktrees"\n''')
  def call(self,*a,env=None,check=True):
-  e=os.environ.copy();e['COO_CONFIG']=str(self.config) if hasattr(self,'config') else '';e['COO_FAKE_GH_STATE']=str(self.state_file) if hasattr(self,'state_file') else '';e['PATH']=str(self.bin)+os.pathsep+e.get('PATH','') if hasattr(self,'bin') else e.get('PATH','');e.update(env or {});p=subprocess.run(list(map(str,a)),cwd=ROOT,env=e,capture_output=True,text=True)
+  e=os.environ.copy();e['COO_CONFIG']=str(self.config) if hasattr(self,'config') else '';e['FAKE_GH_STATE']=str(self.state_file) if hasattr(self,'state_file') else '';e['PATH']=str(self.bin)+os.pathsep+e.get('PATH','') if hasattr(self,'bin') else e.get('PATH','');e.update(env or {});p=subprocess.run(list(map(str,a)),cwd=ROOT,env=e,capture_output=True,text=True)
   if check and p.returncode:raise AssertionError(f'{a}: {p.returncode}\n{p.stdout}\n{p.stderr}')
   return p
  def git(self,*a):return self.call('git',*a)
@@ -84,10 +84,20 @@ class Smoke:
   self.call(sys.executable,TOOLS/'coo-reap.py','--repo','product');self.call('bash',TOOLS/'coo-tidy.sh');self.call(sys.executable,TOOLS/'coo-clean.py','all');(self.root/'disabled').touch();assert self.call(sys.executable,TOOLS/'coo-pipeline.py','--repo','product',check=False).returncode!=0;assert self.call(sys.executable,TOOLS/'coo-reap.py','--repo','product','--apply',check=False).returncode!=0;stale=self.state_dir/'stale.tmp';stale.write_text('retain under kill switch');assert self.call(sys.executable,TOOLS/'coo-clean.py','--apply','all',check=False).returncode!=0;assert stale.exists();assert self.call('bash',TOOLS/'coo-tidy.sh','--apply',check=False).returncode==7
  def ledger(self):
   (self.root/'disabled').unlink(missing_ok=True);self.call(sys.executable,TOOLS/'coo_launches.py','launch','--repo','product','--lane','author','--tag','issue77');p=self.state_dir/'launches.jsonl';lid=json.loads(p.read_text().splitlines()[-1])['id'];self.call(sys.executable,TOOLS/'coo_launches.py','outcome','--id',lid,'--outcome','pr_opened','--pr','77');assert 'pr_opened' in self.call(sys.executable,TOOLS/'coo_launches.py','report','--window','1h').stdout
+ def reset_repo(self):
+  wt=self.call('git','-C',self.repo,'worktree','list','--porcelain',check=False).stdout
+  for line in wt.splitlines():
+   if line.startswith('worktree ') and '/.worktrees/' in line:self.call('git','-C',self.repo,'worktree','remove','--force',line[len('worktree '):],check=False)
+  self.call('git','-C',self.repo,'worktree','prune',check=False)
+  for b in self.call('git','-C',self.repo,'for-each-ref','--format=%(refname:short)','refs/heads/').stdout.split():
+   if b.startswith('example-org/'):self.call('git','-C',self.repo,'branch','-D',b,check=False)
+  for b in self.call('git','-C',self.repo,'for-each-ref','--format=%(refname:short)','refs/remotes/origin/').stdout.split():
+   if b.startswith('origin/example-org/'):self.call('git','-C',self.repo,'push','origin','--delete',b.split('/',1)[1],check=False)
  def close(self):self.tmp.cleanup()
 def main():
  s=Smoke();ok=True;(s.root/'disabled').unlink(missing_ok=True)
  for label,fn in [('trusted author, local PR, allowed files and skips',s.author),('verdict, CI and exact-head ship gate',s.gates),('pipeline spec lane',s.pipeline),('failure injection safe stops',s.failures),('cleaner and kill switch',s.cleaners),('launch ledger',s.ledger)]:
+  s.reset_repo()
   try:fn();print('PASS '+label)
   except Exception as e:print(f'FAIL {label}: {type(e).__name__}: {e!r}');ok=False
  s.close();return 0 if ok else 1

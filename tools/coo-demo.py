@@ -141,7 +141,7 @@ def write_fake_gh(bin_dir, state_file):
     gh = bin_dir / "gh"
     gh.write_text(
         "#!/bin/sh\n"
-        f"export COO_FAKE_GH_STATE={shlex.quote(str(state_file))}\n"
+        f"export FAKE_GH_STATE={shlex.quote(str(state_file))}\n"
         f"exec {shlex.quote(sys.executable)} {shlex.quote(str(FAKE_GH))} \"$@\"\n"
     )
     gh.chmod(0o755)
@@ -155,7 +155,7 @@ def write_fake_gh(bin_dir, state_file):
 def base_env(root, bin_dir, config_path):
     env = {key: value for key, value in os.environ.items() if not key.startswith("COO_")}
     env["COO_CONFIG"] = str(config_path)
-    env["COO_FAKE_GH_STATE"] = str(root / "gh.json")
+    env["FAKE_GH_STATE"] = str(root / "gh.json")
     env["PATH"] = str(bin_dir) + os.pathsep + env.get("PATH", "")
     env["PYTHONDONTWRITEBYTECODE"] = "1"
     env["GIT_TERMINAL_PROMPT"] = "0"
