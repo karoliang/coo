@@ -4,6 +4,7 @@ Keep a Changelog headings, semantic versioning. Entries are one to three lines.
 
 ## [Unreleased]
 
+- Require a finished author job to pass one shared check: a PR exists, has changed files, a complete file list inside `allowed_files`, and green required checks; autofill retries a failing PR and records `pr_opened`, `failed` or `no_change` in the optional launch ledger.
 - Fail closed in `coo-ship` when `tier.repo_globs` has an invalid shape or tier classification fails.
 - Print which `coo-check.sh` step is running before the unit tests and name the interrupted step on Ctrl-C or timeout; run review tests with the current interpreter even when `python3` is absent from `PATH`.
 - Add short how-to pages for agent programs, tickets, adding repositories, timers, stopping, failed reviews and checks, tiers, limits, seats, updating, and removing coo.

@@ -1,4 +1,5 @@
 import os, re, subprocess, sys, tempfile, unittest
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from datetime import datetime, timedelta
 import helpers  # noqa: F401  (puts tools/ on sys.path)
 import coo_launches as L
@@ -69,6 +70,26 @@ class LaunchTests(unittest.TestCase):
         self.assertEqual(outcome.returncode, 0, outcome.stderr)
     def test_bad_outcome_refused(self):
         with self.assertRaises(ValueError): L.outcome(self.p, "x", "merged")
+    def test_record_starts_launch_when_none_waiting(self):
+        lid = L.record(self.p, "pr_opened", repo="product-a", lane="author", tag="issue1", pr=4)
+        rows = L.read(self.p)
+        self.assertEqual([r["ev"] for r in rows], ["launch", "outcome"])
+        self.assertEqual(rows[0]["id"], lid); self.assertEqual(rows[1]["id"], lid)
+        self.assertEqual((rows[1]["outcome"], rows[1]["pr"], rows[1]["tag"]), ("pr_opened", 4, "issue1"))
+        stats = L.build(self.p, L.dur("24h"), L.dur("8h"))[("product-a", "author")]
+        self.assertEqual((stats["launches"], stats["ok"], stats["outcomes"]["pr_opened"]), (1, 1, 1))
+    def test_record_links_to_waiting_launch(self):
+        lid = L.launch(self.p, "product-a", "author", "issue2")
+        self.assertEqual(L.record(self.p, "failed", "no changed files", repo="product-a", lane="author", tag="issue2"), lid)
+        rows = L.read(self.p)
+        self.assertEqual([r["ev"] for r in rows], ["launch", "outcome"])
+        self.assertEqual(rows[1]["id"], lid)
+        self.assertEqual(rows[1]["reason"], "no changed files")
+    def test_record_after_finished_launch_starts_a_new_one(self):
+        first = L.record(self.p, "no_change", repo="product-a", lane="author", tag="issue3")
+        second = L.record(self.p, "no_change", repo="product-a", lane="author", tag="issue3")
+        self.assertNotEqual(first, second)
+        self.assertEqual([r["ev"] for r in L.read(self.p)], ["launch", "outcome", "launch", "outcome"])
     def test_report_counts_share_reasons_and_sweep(self):
         for i, (o, why) in enumerate([("pr_opened", ""), ("failed", "stale branch"), ("failed", "stale branch"), ("no_change", "clean tree")]):
             self.put({"ev": "launch", "id": f"a{i}", "repo": "product-a", "lane": "author", "tag": "t"}, 2)

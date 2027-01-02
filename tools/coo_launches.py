@@ -9,7 +9,8 @@ File: site.launches_file, else <state_dir>/launches.jsonl (plain local file, mod
 
 Outcomes: pr_opened, verdict_written, no_change, refused_by_governor, failed, timeout, killed.
 Your spawn command calls `launch` before it starts a worker, and the worker's finish step (or a wrapper) calls `outcome`. A launch with no
-outcome after --sweep counts as killed in the report (inferred, never written back). Logging never raises into the caller: use `|| true`."""
+outcome after --sweep counts as killed in the report (inferred, never written back). `record` links an observed outcome to the latest
+waiting launch for repo/tag, or starts a launch line when none is waiting. Logging never raises into the caller: use `|| true`."""
 import argparse, collections, json, os, re, sys, time, uuid
 from datetime import datetime
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -49,6 +50,22 @@ def outcome(p, lid, name, reason="", pr=None, verdict=None, repo=None, lane=None
     base = next((r for r in reversed(read(p)) if r.get("ev") == "launch" and r.get("id") == lid), {}) if lid else {}
     append(p, {"ev": "outcome", "ts": now(), "id": lid, "repo": base.get("repo", repo), "lane": base.get("lane", lane), "tag": base.get("tag", tag),
                "outcome": name, "reason": (reason or "")[:160], "pr": pr, "verdict": verdict})
+
+def pending_launch(p, repo, tag):
+    """Id of the latest launch for repo/tag that has no outcome yet, else None."""
+    rows = read(p)
+    done = {r.get("id") for r in rows if r.get("ev") == "outcome" and r.get("id")}
+    for r in reversed(rows):
+        if r.get("ev") == "launch" and r.get("repo") == repo and r.get("tag") == tag and r.get("id") not in done:
+            return r.get("id")
+    return None
+
+def record(p, name, reason="", pr=None, repo=None, lane=None, tag=None):
+    """Record an outcome for the latest waiting launch of repo/tag, starting a launch line when none is waiting."""
+    if name not in OUTCOMES: raise ValueError(f"bad outcome {name}")
+    lid = pending_launch(p, repo, tag) or launch(p, repo, lane, tag)
+    outcome(p, lid, name, reason, pr=pr, repo=repo, lane=lane, tag=tag)
+    return lid
 
 def dur(s):
     m = re.fullmatch(r"(\d+)([mhd])", s)
