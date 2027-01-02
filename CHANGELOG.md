@@ -5,6 +5,7 @@ Keep a Changelog headings, semantic versioning. Entries are one to three lines.
 ## [Unreleased]
 
 - Run the offline smoke harness (`python3 tests/smoke/smoke.py`) as a `smoke` step in `tools/coo-check.sh`, so the gate fails with full output when any of the six smoke checks breaks, and document the gate path in `docs/smoke.md`.
+- Require a finished author job to pass one shared check: a PR exists, has changed files, a complete file list inside `allowed_files`, and green required checks; autofill retries a failing PR and records `pr_opened`, `failed` or `no_change` in the optional launch ledger.
 - Fail closed in `coo-ship` when `tier.repo_globs` has an invalid shape or tier classification fails.
 - Rename the test-only fake `gh` `FAKE_GH_STATE` variable outside the `COO_` prefix so smoke and demo workers keep their fake state after the lane environment scrub; reset smoke per-check product branches and worktrees and add a worker environment test.
 - Print which `coo-check.sh` step is running before the unit tests and name the interrupted step on Ctrl-C or timeout; run review tests with the current interpreter even when `python3` is absent from `PATH`.

@@ -24,6 +24,8 @@ The reference launcher in `tools/coo-lane-reference.sh` does not call `coo_launc
 - The worker's finish step (or a thin wrapper) calls `coo_launches.py outcome --id ID --outcome ...`: `pr_opened` with `--pr`, `verdict_written` with `--verdict`, `no_change` for a clean tree, `failed` or `timeout` with a reason.
 - Every call is best effort; add `|| true` so logging can never block a launch.
 
+`coo-autofill` also records outcomes when it observes a finished author run: `pr_opened` (with the PR number) only when the shared finished-job check passes, `failed` with a short reason when the PR is empty, out of scope, or not green, and `no_change` when there is no PR and the branch has no commits. It links the outcome to the latest waiting launch line for the repo and tag, or writes a launch line first when the spawn command did not. The ledger is optional: a missing or unwritable ledger never breaks autofill.
+
 ## Report
 
 `tools/coo_launches.py report --window 24h` prints, per repo and lane: launches, refused, how many ended in a PR or a verdict (the share), the outcome counts, and the top failure reasons. A launch with no outcome after `--sweep` (default 8h) is counted as killed in the report; nothing is written back. Fix the top reason first, then read the report again.
