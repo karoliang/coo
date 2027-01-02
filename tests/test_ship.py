@@ -44,9 +44,9 @@ class ShipTests(unittest.TestCase):
         p = os.path.join(self.gh, "gh"); open(p, "w").write(FAKE.format(py=sys.executable)); os.chmod(p, os.stat(p).st_mode | stat.S_IXUSR)
         self.state = {"head": H, "files": ["src/a.py"], "issue": SPEC, "checks": [{"name": "build", "conclusion": "SUCCESS"}]}
         L.record_author(self.cfg, "r", "your-org/issue5", "author:r:issue5")
-    def verdict(self, reviewer="rev1", kind="review", verdict="PASS", lane=None):
-        head = self.state["head"]
-        out = os.path.join(self.tmp, f"{kind}-{reviewer}.txt"); open(out, "w").write(f"verdict: {verdict} {head}\n")
+    def verdict(self, reviewer="rev1", kind="review", verdict="PASS", lane=None, head=None):
+        head = head or self.state["head"]
+        out = os.path.join(self.tmp, f"{kind}-{reviewer}-{head[:8]}.txt"); open(out, "w").write(f"verdict: {verdict} {head}\n")
         L.record_verdict(self.cfg, "r", "5", head, lane or ("security" if kind == "security" else "reviewer"), reviewer, "author:r:issue5", out, kind)
     def ship(self, note="n", env=None, cwd=None, head=H):
         json.dump(self.state, open(os.path.join(self.tmp, "state.json"), "w"))
@@ -184,6 +184,26 @@ class ShipTests(unittest.TestCase):
         self.assertEqual(self.ship("security ok security").returncode, 4)
         self.verdict("sec0", "security", lane="reviewer"); self.assertEqual(self.ship().returncode, 4)   # wrong lane does not count
         self.verdict("sec1", "security"); self.assertEqual(self.ship().returncode, 0)
+    def test_tier_c_refuses_same_reviewer_twice(self):
+        self.state["files"] = ["src/auth/x.py"]; self.state["issue"] = SPEC.replace("src/a.py", "src/auth/x.py")
+        self.verdict("rev1"); self.verdict("rev1", "security")
+        r = self.ship()
+        self.assertEqual(r.returncode, 4, r.stdout + r.stderr)
+        self.assertIn("different reviewer", r.stdout)
+        self.assertFalse(self.merged())
+    def test_tier_c_refuses_stale_head_verdict(self):
+        self.state["files"] = ["src/auth/x.py"]; self.state["issue"] = SPEC.replace("src/a.py", "src/auth/x.py")
+        self.verdict("rev1"); self.verdict("sec1", "security", head="d" * 40)
+        r = self.ship()
+        self.assertEqual(r.returncode, 4, r.stdout + r.stderr)
+        self.assertIn("no valid PASS security", r.stdout)
+        self.assertFalse(self.merged())
+    def test_tier_c_two_distinct_reviewers_pass(self):
+        self.state["files"] = ["src/auth/x.py"]; self.state["issue"] = SPEC.replace("src/a.py", "src/auth/x.py")
+        self.verdict("rev1"); self.verdict("sec1", "security")
+        r = self.ship()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertTrue(self.merged())
     def test_tier_c_refused_when_no_security_lane_configured(self):
         self.state["files"] = ["src/auth/x.py"]; self.state["issue"] = SPEC.replace("src/a.py", "src/auth/x.py"); self.verdict(); self.verdict("sec1", "security")
         txt = open(self.cf).read().replace('security_lanes = ["security"]\n', ""); open(self.cf, "w").write(txt)

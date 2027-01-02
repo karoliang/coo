@@ -43,28 +43,26 @@ class ReviewTests(unittest.TestCase):
         self.config.write_text(
             f'[site]\norg="example-org"\nrepos_root="{self.repos}"\n'
             f'state_dir="{self.state}"\nverdicts_file="{self.ledger}"\nkill_switch="{self.root / "disabled"}"\n'
-            '[lanes]\nreviewer_lane="reviewer"\n[lanes.commands]\n'
+            '[lanes]\nreviewer_lane="reviewer"\nsecurity_lanes=["security"]\n[lanes.commands]\n'
             'reviewer="COO_PROMPT=\\\"$COO_PROMPT\\\" COO_OUT=\\\"$COO_OUT\\\" '
+            'COO_LANE=\\\"$COO_LANE\\\" COO_REPO=\\\"$COO_REPO\\\" '
+            'COO_TAG=\\\"$COO_TAG\\\" COO_WORKTREE=\\\"$COO_WORKTREE\\\" fake-reviewer"\n'
+            'security="COO_PROMPT=\\\"$COO_PROMPT\\\" COO_OUT=\\\"$COO_OUT\\\" '
             'COO_LANE=\\\"$COO_LANE\\\" COO_REPO=\\\"$COO_REPO\\\" '
             'COO_TAG=\\\"$COO_TAG\\\" COO_WORKTREE=\\\"$COO_WORKTREE\\\" fake-reviewer"\n'
         )
         self.bin = self.root / "bin"
         self.bin.mkdir()
         self.ghlog = self.root / "gh.log"
-        gh = self.bin / "gh"
+        self.gh = self.bin / "gh"
+        self.check_marker = self.root / "check-cwd"
+        self.default_check = f'test -f README.md && echo "$PWD" > {self.check_marker}'
         self.pr = {"headRefOid": self.head, "headRefName": "example-org/issue25",
                    "title": "Implement review token=pr-title-secret",
                    "body": "Closes #25\nDetails contain token=pr-body-secret", "files": ["README.md"],
                    "baseRefName": "main"}
-        self.ticket = {"body": "task_class: CAN\ntier: B\nallowed_files:\n  - README.md\n"
-                                "check: unit tests\nexpect: review exact head password=ticket-secret", "labels": [],
-                       "author_association": "OWNER"}
-        gh.write_text(
-            f"#!{sys.executable}\nimport json, sys\n"
-            f"open({str(self.ghlog)!r}, 'a').write(' '.join(sys.argv[1:]) + '\\n')\n"
-            f"print(json.dumps({self.pr!r} if sys.argv[1] == 'pr' else {self.ticket!r}))\n"
-        )
-        gh.chmod(0o755)
+        self.ticket = {"labels": [], "author_association": "OWNER"}
+        self.set_ticket()
         self.worker = self.bin / "fake-reviewer"
         self.worker.write_text(
             "#!/bin/sh\n"
@@ -79,13 +77,29 @@ class ReviewTests(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
+    def set_ticket(self, check=None, drop_check=False, body=None):
+        if body is None:
+            lines = ["```", "task_class: CAN", "tier: B", "allowed_files: README.md"]
+            if not drop_check:
+                lines.append(f"check: {check if check is not None else self.default_check}")
+            lines.append("expect: review exact head password=ticket-secret")
+            lines.append("```")
+            body = "\n".join(lines)
+        self.ticket["body"] = body
+        self.gh.write_text(
+            f"#!{sys.executable}\nimport json, sys\n"
+            f"open({str(self.ghlog)!r}, 'a').write(' '.join(sys.argv[1:]) + '\\n')\n"
+            f"print(json.dumps({self.pr!r} if sys.argv[1] == 'pr' else {self.ticket!r}))\n"
+        )
+        self.gh.chmod(0o755)
+
     def author(self, session="author-session"):
         with self.ledger.open("a") as f:
             f.write(json.dumps({"kind": "author", "repo": "product", "ref": "example-org/issue25",
                                 "session": session}) + "\n")
 
-    def run_review(self, env=None):
-        return call(sys.executable, str(SCRIPT), "product", "12", env={**self.env, **(env or {})})
+    def run_review(self, env=None, *args):
+        return call(sys.executable, str(SCRIPT), "product", "12", *args, env={**self.env, **(env or {})})
 
     def rows(self):
         return [json.loads(line) for line in self.ledger.read_text().splitlines()] if self.ledger.exists() else []
@@ -184,10 +198,92 @@ class ReviewTests(unittest.TestCase):
         self.assertFalse((self.root / "worker.env").exists())
 
     def test_reviewer_matching_author_session_refuses(self):
-        self.author(f"reviewer:reviewer:product:pr12:{self.head[:8]}")
+        self.author(f"reviewer:review:reviewer:product:pr12:{self.head[:8]}")
         result = self.run_review()
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("self-review", result.stderr)
+
+    def test_security_second_read_uses_security_lane_distinct_id_and_runs_ticket_check(self):
+        self.author()
+        first = self.run_review()
+        self.assertEqual(first.returncode, 0, first.stderr)
+        second = self.run_review(None, "--kind", "security")
+        self.assertEqual(second.returncode, 0, second.stderr)
+        rows = self.rows()
+        review = next(row for row in rows if row["kind"] == "review")
+        security = next(row for row in rows if row["kind"] == "security")
+        self.assertEqual(security["head"], self.head)
+        self.assertEqual(security["lane"], "security")
+        self.assertEqual(security["author"], "author-session")
+        self.assertIn("security", security["reviewer"])
+        self.assertNotEqual(security["reviewer"], review["reviewer"])
+        self.assertNotEqual(security["reviewer"], security["author"])
+        self.assertEqual(security["verdict"], "PASS")
+        self.assertTrue(self.check_marker.exists())
+        self.assertEqual(self.check_marker.read_text().strip(),
+                         str((self.clone / ".worktrees/pr12-review").resolve()))
+        self.assertFalse((self.clone / ".worktrees/pr12-review").exists())
+        worker_env = dict(line.split("=", 1) for line in (self.root / "worker.env").read_text().splitlines())
+        self.assertEqual(worker_env["COO_LANE"], "security")
+
+    def test_security_second_read_accepts_explicit_allowed_lane(self):
+        self.author()
+        result = self.run_review(None, "--kind", "security", "--lane", "security")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        security = next(row for row in self.rows() if row["kind"] == "security")
+        self.assertEqual(security["lane"], "security")
+
+    def test_security_second_read_refuses_disallowed_lane(self):
+        self.author()
+        result = self.run_review(None, "--kind", "security", "--lane", "reviewer")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("not allowed by lanes.security_lanes", result.stderr)
+        self.assertFalse(any(row["kind"] == "security" for row in self.rows()))
+        self.assertFalse((self.root / "worker.env").exists())
+
+    def test_security_second_read_refuses_when_no_security_lane_configured(self):
+        self.author()
+        self.config.write_text(self.config.read_text().replace('security_lanes=["security"]\n', ""))
+        result = self.run_review(None, "--kind", "security")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("no security lane configured", result.stderr)
+        self.assertFalse(any(row["kind"] == "security" for row in self.rows()))
+        self.assertFalse((self.root / "worker.env").exists())
+
+    def test_security_second_read_refuses_failing_ticket_check_and_cleans_worktree(self):
+        self.author()
+        self.set_ticket(check="exit 1")
+        result = self.run_review(None, "--kind", "security")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("ticket check failed", result.stderr)
+        self.assertFalse(any(row["kind"] == "security" for row in self.rows()))
+        self.assertFalse((self.clone / ".worktrees/pr12-review").exists())
+
+    def test_security_second_read_refuses_missing_check_command(self):
+        self.author()
+        self.set_ticket(drop_check=True)
+        result = self.run_review(None, "--kind", "security")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("linked ticket spec is missing", result.stderr)
+        self.assertIn("missing field check", result.stderr)
+        self.assertFalse(any(row["kind"] == "security" for row in self.rows()))
+        self.assertFalse((self.clone / ".worktrees/pr12-review").exists())
+
+    def test_security_second_read_refuses_missing_spec(self):
+        self.author()
+        self.set_ticket(body="no spec here")
+        result = self.run_review(None, "--kind", "security")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("linked ticket spec is missing", result.stderr)
+        self.assertFalse(any(row["kind"] == "security" for row in self.rows()))
+        self.assertFalse((self.clone / ".worktrees/pr12-review").exists())
+
+    def test_invalid_kind_is_refused(self):
+        self.author()
+        result = self.run_review(None, "--kind", "other")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("--kind must be review or security", result.stderr)
+        self.assertFalse((self.root / "worker.env").exists())
 
     def test_fail_and_inconclusive_are_recorded_and_return_nonzero(self):
         self.author()

@@ -59,8 +59,14 @@ The final doctor line is `doctor: <n> OK, <m> need repair` and the exit code is 
 
 ## Review (`coo-review.py`)
 
-- `usage: coo-review.py REPO PR (PR must be a positive number)`: pass a repository name and a positive PR number.
-- `coo-review: reviewer lane command is not configured`: set `lanes.reviewer_lane` and its `[lanes.commands]` entry.
+- `usage: coo-review.py REPO PR (PR must be a positive number)`: pass a repository name and a positive PR number, optionally followed by `--kind review|security` (default `review`) and `--lane LANE`.
+- `coo-review: --kind must be review or security`: pass `--kind review` or `--kind security`; the second read uses `security`.
+- `coo-review: reviewer lane command is not configured`, `coo-review: security lane command is not configured`: set `lanes.reviewer_lane` or `lanes.security_lanes` and its `[lanes.commands]` entry.
+- `coo-review: no security lane configured (lanes.security_lanes is empty)`: configure `lanes.security_lanes` before running a security second read.
+- `coo-review: security lane '<lane>' is not allowed by lanes.security_lanes`: pass a `--lane` listed in `lanes.security_lanes`, or omit `--lane` to use the first configured security lane.
+- `coo-review: linked ticket spec is missing (<reason>); refusing to record security verdict`: the linked ticket has no valid spec block. Fix the ticket's fenced spec and run the security read again.
+- `coo-review: linked ticket has no check command; refusing to record security verdict`: the ticket spec has no `check` command. Add one to the ticket.
+- `coo-review: ticket check failed (<rc>): <output>; refusing to record security verdict`: the ticket's `check` command failed in the clean review worktree. Fix the failure, push the new head and run the security read again.
 - `coo-review: could not read PR information from gh`, `coo-review: could not read linked ticket body through gh REST`: check the PR number, repository name, `gh auth status` and network.
 - `coo-review: PR is missing a valid headRefOid or headRefName`: the PR has no readable head. Push a branch and open the PR again.
 - `coo-review: PR title or body must link a ticket with Closes/Fixes/Resolves #N`: add a line such as `Closes #12` to the PR body or title.
@@ -90,7 +96,8 @@ The final doctor line is `doctor: <n> OK, <m> need repair` and the exit code is 
 - `no: no author recorded for <branch>: cannot verify reviewer independence`: record the author session first, then check again.
 - `no: no security lane configured (lanes.security_lanes is empty)`: set `lanes.security_lanes` for tier C work.
 - `no: a FAIL <kind> verdict exists at <sha8>`: a failing verdict blocks this head. Fix the findings and push a new commit.
-- `no: no valid PASS <kind> verdict at <sha8> from a reviewer other than the author`: no passing independent verdict exists at this exact head. Run `coo-review.py` on this head.
+- `no: no valid PASS <kind> verdict at <sha8> from a reviewer other than the author`: no passing independent verdict exists at this exact head. Run `coo-review.py` on this head; for tier C run the security second read with `--kind security`.
+- `no: tier C needs two different reviewer sessions at <sha8>; the same reviewer cannot supply both review and security verdicts`: tier C requires two different reviewer sessions at the exact head. Run the security second read with a different reviewer session.
 
 ## Ticket files (`coo-allowed-files.py` and `spec.py`)
 
@@ -124,7 +131,7 @@ The final doctor line is `doctor: <n> OK, <m> need repair` and the exit code is 
 - `REFUSED: required CI is not green`: a required check failed, is pending, or did not run. Read `ci: not green: <names>` above it and fix that check.
 - `REFUSED: tier C needs lanes.security_lanes set in config (no security lane configured)`: configure `lanes.security_lanes` before shipping tier C work.
 - `REFUSED (seat): merge.seat_merge is off in config`, `REFUSED (seat): tier <tier> is CTO-stamped; file for-stamp`, `REFUSED (seat): gate-related paths need the CTO countersign: <paths>`: a seat merge may cover only tier A or B when `merge.seat_merge` is on and no gate-loosening path is touched. Send the change to the CTO.
-- `REFUSED: verdict gate failed for tier <tier>`: no valid independent verdict exists at this exact head (tier C also needs a security verdict). Run review on this head.
+- `REFUSED: verdict gate failed for tier <tier>`: no valid independent verdict exists at this exact head (tier C also needs a security verdict from a different reviewer session at the same head). Read the `no:` line above, then run review on this head.
 - `merge failed: <output>`: GitHub refused the merge (for example branch protection or a moved head). Read the output and fix the cause.
 
 `ci: not green: <names>`, `no checks reported`, `<name> (missing)`, `coo-ci: could not read checks`, `coo-ci: gh command failed`: the required-check check failed. Wait for checks to finish, fix failing ones, or check `gh` login and network.

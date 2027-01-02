@@ -44,19 +44,30 @@ def authors_for(all_rows, repo, ref):
     return {x["session"].strip().lower() for x in all_rows
             if x.get("kind") == "author" and x.get("repo") == repo and x.get("ref") == ref and x.get("session")}
 
+def row_reviewer(x, head, lanes=(), authors=frozenset()):
+    """Normalized reviewer session when this row is a valid PASS at `head`, else None."""
+    if lanes and x.get("lane") not in lanes: return None
+    rev = (x.get("reviewer") or "").strip().lower()
+    author = (x.get("author") or "").strip().lower()
+    if not rev or not author or rev == author or rev in authors: return None
+    v, h = parse_out(x.get("out", ""))
+    return rev if v in PASSING and h == head else None
+
+def status_reviewers(all_rows, repo, head, lanes=(), kind="review", authors=frozenset()):
+    """(PASS, reviewer sessions) or (FAIL, set()) or (NONE, set()) for one kind at one exact head."""
+    r = [x for x in all_rows if x.get("kind", "review") == kind and x.get("head") == head and x.get("repo") == repo]
+    if any(x.get("verdict") == "FAIL" for x in r): return "FAIL", set()
+    lastinc = max([x.get("ts", "") for x in r if x.get("verdict") == "INCONCLUSIVE"] or [""])
+    revs = set()
+    for x in r:
+        if x.get("verdict") in PASSING and x.get("ts", "") > lastinc:
+            rev = row_reviewer(x, head, lanes, authors)
+            if rev: revs.add(rev)
+    return ("PASS", revs) if revs else ("NONE", set())
+
 def status(all_rows, repo, head, lanes=(), kind="review", authors=frozenset()):
     """PASS, FAIL or NONE for one kind at one exact head. `authors` are the recorded author sessions of the branch."""
-    r = [x for x in all_rows if x.get("kind", "review") == kind and x.get("head") == head and x.get("repo") == repo]
-    if any(x.get("verdict") == "FAIL" for x in r): return "FAIL"
-    def real(x):  # re-parse the review's own output; refuse self-review and rows that name no author
-        if lanes and x.get("lane") not in lanes: return False
-        rev = (x.get("reviewer") or "").strip().lower()
-        if not rev or not x.get("author"): return False
-        if same(rev, x.get("author")) or rev in authors: return False
-        v, h = parse_out(x.get("out", ""))
-        return v in PASSING and h == head
-    lastinc = max([x.get("ts", "") for x in r if x.get("verdict") == "INCONCLUSIVE"] or [""])
-    return "PASS" if any(x.get("verdict") in PASSING and x.get("ts", "") > lastinc and real(x) for x in r) else "NONE"
+    return status_reviewers(all_rows, repo, head, lanes, kind, authors)[0]
 
 def record_verdict(cfg, repo, pr, head, lane, reviewer, author, out, kind="review"):
     """Append a verdict row. Raises ValueError (message is the refusal reason)."""
@@ -86,52 +97,69 @@ def record_carry(cfg, repo, pr, from_head, to_head, kind="review"):
                  "verdict": "PASS", "ts": time.strftime("%FT%TZ", time.gmtime())})
     return from_head, to_head
 
-def valid_source(all_rows, repo, pr, head, kind, seen, lanes=(), authors=frozenset()):
-    if head in seen: return False
+def valid_source_reviewers(all_rows, repo, pr, head, kind, seen, lanes=(), authors=frozenset()):
+    """Reviewer sessions behind valid PASS rows at `head`, following carry chains."""
+    if head in seen: return set()
     seen = seen | {head}
     matching = [x for x in all_rows if x.get("kind") == kind and x.get("repo") == repo
                 and str(x.get("pr")) == str(pr) and x.get("head") == head]
-    if any(x.get("verdict") == "FAIL" for x in matching): return False
+    if any(x.get("verdict") == "FAIL" for x in matching): return set()
     lastinc = max([x.get("ts", "") for x in matching if x.get("verdict") == "INCONCLUSIVE"] or [""])
+    revs = set()
     for x in matching:
         if x.get("carried_from"):
-            if x.get("verdict") == "PASS" and valid_source(all_rows, repo, pr, x["carried_from"], kind, seen, lanes, authors): return True
+            if x.get("verdict") == "PASS":
+                revs |= valid_source_reviewers(all_rows, repo, pr, x["carried_from"], kind, seen, lanes, authors)
             continue
         if x.get("verdict") not in PASSING: continue
         if x.get("ts", "") <= lastinc: continue
-        if lanes and x.get("lane") not in lanes: continue
-        v, h = parse_out(x.get("out", ""))
-        reviewer = (x.get("reviewer") or "").strip().lower()
-        author = (x.get("author") or "").strip().lower()
-        if v in PASSING and h == head and reviewer and author and reviewer != author and reviewer not in authors: return True
-    return False
+        rev = row_reviewer(x, head, lanes, authors)
+        if rev: revs.add(rev)
+    return revs
 
-def carried(all_rows, repo, pr, head, lanes, kind, authors):
-    """Accept only an explicit carry row backed by a valid source verdict/output."""
+def valid_source(all_rows, repo, pr, head, kind, seen, lanes=(), authors=frozenset()):
+    return bool(valid_source_reviewers(all_rows, repo, pr, head, kind, seen, lanes, authors))
+
+def carried_reviewers(all_rows, repo, pr, head, lanes, kind, authors):
+    """Reviewer sessions behind explicit carry rows backed by a valid source verdict/output."""
     pr = str(pr)
     target_inconclusive = max([x.get("ts", "") for x in all_rows
                                if x.get("kind") == kind and x.get("repo") == repo
                                and str(x.get("pr")) == pr and x.get("head") == head
                                and x.get("verdict") == "INCONCLUSIVE"] or [""])
+    revs = set()
     for row in all_rows:
         source = row.get("carried_from")
         if (row.get("kind") != kind or row.get("repo") != repo or row.get("head") != head
                 or str(row.get("pr")) != pr or row.get("verdict") != "PASS" or not source
                 or target_inconclusive > row.get("ts", "")):
             continue
-        if valid_source(all_rows, repo, pr, source, kind, set(), lanes, authors):
-            return True
-    return False
+        revs |= valid_source_reviewers(all_rows, repo, pr, source, kind, set(), lanes, authors)
+    return revs
+
+def carried(all_rows, repo, pr, head, lanes, kind, authors):
+    """Accept only an explicit carry row backed by a valid source verdict/output."""
+    return bool(carried_reviewers(all_rows, repo, pr, head, lanes, kind, authors))
 
 def check(cfg, repo, head, ref, kinds=("review",), lanes=(), pr="", seclanes=()):
-    """Return (ok, reason). Requires a recorded author for `ref`, and a PASS of every kind at the exact head."""
+    """Return (ok, reason). Requires a recorded author for `ref`, and a PASS of every kind at the exact head.
+    When both review and security are required, their PASS rows must come from two different reviewer sessions."""
     allr = rows(cfg); head = head.lower(); authors = authors_for(allr, repo, ref)
     if not authors: return False, f"no author recorded for {ref}: cannot verify reviewer independence"
     if "security" in kinds and not seclanes: return False, "no security lane configured (lanes.security_lanes is empty)"
+    reviewers = {}
     for k in kinds:
         ln = lanes if k == "review" else seclanes
-        s = status(allr, repo, head, ln, k, authors)
+        s, direct = status_reviewers(allr, repo, head, ln, k, authors)
         if s == "FAIL": return False, f"a FAIL {k} verdict exists at {head[:8]}"
-        if s != "PASS" and not (pr and carried(allr, repo, pr, head, ln, k, authors)):
+        revs = set(direct)
+        if not revs and pr:
+            revs = carried_reviewers(allr, repo, pr, head, ln, k, authors)
+        if not revs:
             return False, f"no valid PASS {k} verdict at {head[:8]} from a reviewer other than the author"
+        reviewers[k] = revs
+    if "review" in reviewers and "security" in reviewers:
+        if not any(a != b for a in reviewers["review"] for b in reviewers["security"]):
+            return False, (f"tier C needs two different reviewer sessions at {head[:8]}; "
+                           f"the same reviewer cannot supply both review and security verdicts")
     return True, "ok"
