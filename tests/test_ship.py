@@ -177,6 +177,35 @@ class ShipTests(unittest.TestCase):
     def test_red_or_missing_ci_refuses(self):
         self.verdict(); self.state["checks"] = [{"name": "build", "conclusion": "FAILURE"}]; self.assertEqual(self.ship().returncode, 6)
         self.state["checks"] = []; self.assertEqual(self.ship().returncode, 6); self.assertFalse(self.merged())
+    def set_required(self, names):
+        text = open(self.cf, encoding="utf-8").read().replace(
+            'advisory_suffix = "[advisory]"', 'advisory_suffix = "[advisory]"\nrequired_fallback = ' + json.dumps(names)
+        )
+        open(self.cf, "w", encoding="utf-8").write(text)
+    def test_empty_pr_refused_at_gate(self):
+        self.verdict(); self.state["files"] = []; self.state["changed"] = 0
+        r = self.ship()
+        self.assertNotEqual(r.returncode, 0, r.stdout + r.stderr); self.assertFalse(self.merged())
+        self.assertIn("no changed files", r.stdout + r.stderr)
+    def test_empty_pr_cannot_use_outside_files_override(self):
+        self.verdict(); self.state["files"] = []; self.state["changed"] = 0
+        r = self.ship("ALLOW_EXTRA: reviewed", env={"COO_ALLOW_EXTRA": "1"})
+        self.assertNotEqual(r.returncode, 0, r.stdout + r.stderr); self.assertFalse(self.merged())
+    def test_missing_or_failing_required_check_refused_at_gate(self):
+        self.verdict(); self.set_required(["build", "test"])
+        self.state["checks"] = [{"name": "build", "conclusion": "SUCCESS"}]
+        r = self.ship(); self.assertEqual(r.returncode, 6, r.stdout + r.stderr); self.assertFalse(self.merged())
+        self.state["checks"] = [{"name": "build", "conclusion": "SUCCESS"}, {"name": "test", "conclusion": "FAILURE"}]
+        r = self.ship(); self.assertEqual(r.returncode, 6, r.stdout + r.stderr); self.assertFalse(self.merged())
+    def test_outside_override_does_not_bypass_missing_checks(self):
+        self.verdict(); self.set_required(["build", "test"])
+        self.state["files"] = ["src/a.py", "src/b.py"]
+        self.state["checks"] = [{"name": "build", "conclusion": "SUCCESS"}]
+        r = self.ship("ALLOW_EXTRA: reviewed", env={"COO_ALLOW_EXTRA": "1"})
+        self.assertEqual(r.returncode, 6, r.stdout + r.stderr); self.assertFalse(self.merged())
+    def test_normal_pr_with_green_required_checks_passes(self):
+        self.verdict(); self.set_required(["build"])
+        r = self.ship(); self.assertEqual(r.returncode, 0, r.stdout + r.stderr); self.assertTrue(self.merged())
     def test_head_moved_refuses(self):
         self.verdict(); self.state["head"] = "d" * 40; self.assertEqual(self.ship().returncode, 1)
     def test_tier_c_needs_security_verdict_not_a_word(self):
