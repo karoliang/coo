@@ -3,6 +3,7 @@
 import json, os, re, subprocess, sys, time
 sys.path.insert(0, os.path.dirname(__file__))
 import coo_config
+import spec as specmod
 
 def sh(argv, timeout=180):
     try:
@@ -138,10 +139,70 @@ def redact(s):
     s = re.sub(r"(?i)((?:token|secret|password|passwd|api[_-]?key|authorization|bearer)[\w-]*\s*[:=]\s*)\S+", r"\1[REDACTED]", s)
     return re.sub(r"\b[A-Za-z0-9_\-]{40,}\b", "[REDACTED]", s)
 
+def pr_references(pr):
+    """Issue numbers one PR references (branch issue<N>, '#N' in title or body)."""
+    nums = {int(x) for x in re.findall(r"issue(\d+)", pr.get("headRefName") or "")}
+    nums |= {int(x) for x in re.findall(r"#(\d+)", (pr.get("title") or "") + " " + (pr.get("body") or ""))}
+    return nums
+
 def referenced_numbers(prs):
     """Issue numbers an open or merged PR already references (branch issue<N>, '#N' in title or body)."""
     taken = set()
     for p in prs:
-        taken |= {int(x) for x in re.findall(r"issue(\d+)", p.get("headRefName") or "")}
-        taken |= {int(x) for x in re.findall(r"#(\d+)", (p.get("title") or "") + " " + (p.get("body") or ""))}
+        taken |= pr_references(p)
     return taken
+
+CHECK_OK = {"SUCCESS", "SKIPPED", "NEUTRAL"}
+
+def _check_name(c):
+    return c.get("name") or c.get("context") or ""
+
+def _check_state(c):
+    return (c.get("conclusion") or c.get("state") or "PENDING").upper()
+
+def check_failures(rollup, required=()):
+    """Names/reasons of checks that are not green; empty means green. Missing or pending required checks fail,
+    and no countable check result fails closed."""
+    items = [c for c in (rollup or []) if isinstance(c, dict)]
+    required = [r for r in (required or []) if r]
+    if required:
+        bad = []
+        for req in required:
+            hits = [c for c in items if _check_name(c) == req or _check_name(c).startswith(req + " (")]
+            if not hits: bad.append(f"{req} (missing)")
+            bad += [_check_name(c) or req for c in hits if _check_state(c) not in CHECK_OK]
+        return bad
+    if not items: return ["no checks reported"]
+    return [_check_name(c) or "?" for c in items if _check_state(c) not in CHECK_OK]
+
+def _finished_job_reason(pr, ticket, required=()):
+    if not isinstance(pr, dict) or not pr: return "no PR"
+    changed = pr.get("changedFiles")
+    if not isinstance(changed, int) or isinstance(changed, bool): return "missing changedFiles"
+    if changed < 1: return "no changed files"
+    files = pr.get("files")
+    if not isinstance(files, list): return "missing file list"
+    if len(files) < changed: return f"file list truncated ({len(files)} of {changed})"
+    allowed_files = ticket.get("files") if isinstance(ticket, dict) else None
+    if not allowed_files and isinstance(ticket, str):
+        parsed, err = specmod.parse_spec(ticket)
+        if not parsed: return f"no valid ticket spec ({err})"
+        allowed_files = parsed["files"]
+    if not allowed_files: return "no valid ticket spec"
+    paths = []
+    for f in files:
+        path = (f.get("path") or f.get("filename")) if isinstance(f, dict) else f
+        if not isinstance(path, str) or not path: return "changed file path missing"
+        paths.append(path)
+    extra = [p for p in paths if not specmod.allowed(p, allowed_files)]
+    if extra: return "outside allowed_files: " + ", ".join(extra[:8])
+    bad = check_failures(pr.get("statusCheckRollup"), required)
+    if bad: return "checks not green: " + ", ".join(bad[:8])
+    return None
+
+def finished_job(pr, ticket, required=()):
+    """Pure finished-job check for an author run. Returns (ok, reason).
+    ok only when a PR exists, changedFiles >= 1, the file list is not truncated, every changed file is inside the
+    ticket's allowed_files, and the required checks are green. `ticket` is a parsed spec dict or raw ticket text."""
+    reason = _finished_job_reason(pr, ticket, required)
+    return reason is None, reason or "ok"
