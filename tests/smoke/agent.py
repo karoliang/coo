@@ -31,7 +31,7 @@ def main():
     run("git", "-C", str(wt), "push", "-u", "origin", run("git", "-C", str(wt), "branch", "--show-current"))
     sha = run("git", "-C", str(wt), "rev-parse", "HEAD")
     subprocess.run(["gh", "pr", "create", "--head", run("git", "-C", str(wt), "branch", "--show-current"), "--title", f"Smoke #{number}", "--body", f"Closes #{number}"], check=True, capture_output=True, text=True)
-    state_path = Path(os.environ["COO_FAKE_GH_STATE"])
+    state_path = Path(os.environ["FAKE_GH_STATE"])
     state = json.loads(state_path.read_text())
     pr = next(reversed(state["prs"].values()))
     pr.update({"headRefOid": sha, "files": [{"path": "README.md"}], "changedFiles": 1})

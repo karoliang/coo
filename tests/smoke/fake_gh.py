@@ -21,7 +21,7 @@ def checked_fields(args, allowed):
 
 
 def read_state():
-    path = Path(os.environ["COO_FAKE_GH_STATE"])
+    path = Path(os.environ["FAKE_GH_STATE"])
     return path, json.loads(path.read_text())
 
 
