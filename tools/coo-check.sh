@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # coo-check.sh: the single self-check. Needs no network, no gh, no model. Exit 0 = healthy.
-# Syntax-checks every tool, runs the unit tests and the repo lint, exercises each loop in --dry-run on a fixture, and runs
+# Syntax-checks every tool, runs the unit tests, the offline smoke harness and the repo lint, exercises each loop in --dry-run on a fixture, and runs
 # the linters shellcheck and ruff, and gitleaks, when they are installed (CI installs all three).
 set -uo pipefail
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd) || exit 1
@@ -39,6 +39,7 @@ for f in tools/*.sh; do step "bash -n $f" bash -n "$f"; done
 for f in tools/*.py; do step "parse $f" python3 -c "import ast,sys; ast.parse(open(sys.argv[1]).read())" "$f"; done
 echo "run  unit tests (quiet while they run; usually one to two minutes)"
 step "unit tests" python3 -W ignore -m unittest discover -s tests -q
+step "smoke" python3 tests/smoke/smoke.py
 step "repo lint" python3 tools/coo-lint-repo.py
 if have shellcheck; then step shellcheck shellcheck tools/*.sh; else echo "skip shellcheck (not installed)"; fi
 if have ruff; then step ruff ruff check tools tests; else echo "skip ruff (not installed)"; fi
