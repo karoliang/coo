@@ -78,7 +78,7 @@ disk_hard_gb            = 3
 cto_seat                = "cto"
 
 [tier]
-# Extra tier C globs, per repo, used by coo-pipeline when proposing specs.
+# Extra tier C globs, per repo, used by coo-pipeline and coo-ship.
 [tier.repo_globs]
 # "your-org/product-a" = ["src/billing/**", "infra/**"]
 

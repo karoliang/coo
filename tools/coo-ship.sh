@@ -15,6 +15,21 @@ R=${1:?repo}; N=${2:?pr}; H=${3:?head sha}; NOTE=${4:-}
 cfg() { python3 "$HERE/coo_config.py" get "$1"; }
 ORG=$(cfg site.org) || exit 1; METHOD=$(cfg merge.method); LOG=$(cfg site.decisions_log)
 SECLANES=$(python3 "$HERE/coo_config.py" get lanes.security_lanes 2>/dev/null | tr ' ' ',')
+REPO_GLOBS=$(PYTHONPATH="$HERE" python3 - "$ORG/$R" <<'PY'
+import json, sys
+import coo_config
+cfg = coo_config.load()
+globs = coo_config.opt(cfg, "tier.repo_globs", {})
+if not isinstance(globs, dict):
+    sys.stderr.write("coo-ship: tier.repo_globs must be a table\n")
+    sys.exit(1)
+for repo, patterns in globs.items():
+    if not isinstance(patterns, list) or not all(isinstance(pattern, str) for pattern in patterns):
+        sys.stderr.write(f"coo-ship: tier.repo_globs.{repo} must be a list of strings\n")
+        sys.exit(1)
+print(json.dumps(globs.get(sys.argv[1], [])))
+PY
+) || exit 1
 LOOSE_RE=$(cfg gates.loosening_regex); SEAT_OK=$(cfg merge.seat_merge); SEATLANES=$(cfg lanes.seat_review_lanes | tr ' ' ',')
 case "$R" in *[!A-Za-z0-9._-]*|"") echo "bad repo name"; exit 1;; esac
 case "$N" in *[!0-9]*|"") echo "bad PR number"; exit 1;; esac
@@ -63,7 +78,9 @@ while :; do
   if [ "$update_round" -ge 3 ]; then echo "PR #$N is still behind main after 3 update rounds; not merged"; exit 1; fi
   [ -d "$PRODUCT_ROOT/.git" ] || { echo "STOPPED: product clone not found at $PRODUCT_ROOT"; exit 1; }
   UPDATE_FILES=$(gh api "repos/$ORG/$R/pulls/$N/files" --paginate --jq '.[].filename') || { echo "STOPPED: could not read changed files for PR #$N"; exit 1; }
-  UPDATE_TIER=$(echo "$UPDATE_FILES" | python3 "$HERE/tier.py" | head -1)
+  UPDATE_TIER=$(printf '%s\n' "$UPDATE_FILES" | python3 "$HERE/tier.py" --repo-globs-json "$REPO_GLOBS") || { echo "STOPPED: could not read changed files for PR #$N"; exit 1; }
+  UPDATE_TIER=${UPDATE_TIER%%$'\n'*}
+  [ -n "$UPDATE_TIER" ] || { echo "STOPPED: could not read changed files for PR #$N"; exit 1; }
   echo "PR #$N is behind main; merging main into $PR_REF and updating the branch"
   OLD=$H
   git -C "$PRODUCT_ROOT" fetch origin "$BASE:refs/remotes/origin/$BASE" "$PR_REF:refs/remotes/origin/pull/$N/head" >/dev/null 2>&1 || { echo "STOPPED: could not fetch main and PR #$N"; exit 1; }
@@ -112,7 +129,9 @@ EOF_MAIN_FILES
 done
 H=$STATE_HEAD
 FILES=$(gh api "repos/$ORG/$R/pulls/$N/files" --paginate --jq '.[].filename')
-TIER=$(echo "$FILES" | python3 "$HERE/tier.py" | head -1)
+TIER=$(printf '%s\n' "$FILES" | python3 "$HERE/tier.py" --repo-globs-json "$REPO_GLOBS") || { echo "STOPPED: could not read changed files for PR #$N"; exit 1; }
+TIER=${TIER%%$'\n'*}
+[ -n "$TIER" ] || { echo "STOPPED: could not read changed files for PR #$N"; exit 1; }
 AF=$(python3 "$HERE/coo-allowed-files.py" "$R" "$N" 2>&1); AFRC=$?; echo "$AF" | tail -1
 if [ $AFRC = 3 ]; then echo "REFUSED: no ticket spec to verify the diff against"; exit 5; fi
 if [ $AFRC = 5 ]; then

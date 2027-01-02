@@ -67,5 +67,18 @@ def classify(paths, repo_globs=()):
 
 if __name__ == "__main__":
     import sys
-    t, why = classify(sys.argv[1:] or [l.strip() for l in sys.stdin])
+    import json
+    args = sys.argv[1:]
+    repo_globs = ()
+    if args[:1] == ["--repo-globs-json"]:
+        if len(args) < 2:
+            sys.exit(1)
+        try:
+            repo_globs = json.loads(args[1])
+            if not isinstance(repo_globs, list) or not all(isinstance(g, str) for g in repo_globs):
+                raise ValueError
+        except (ValueError, TypeError):
+            sys.exit(1)
+        args = args[2:]
+    t, why = classify(args or [l.strip() for l in sys.stdin], repo_globs=repo_globs)
     print(t); [print("  " + w) for w in why]
