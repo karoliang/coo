@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # coo-ship.sh [--dry-run] REPO PR HEAD40 "note"   : verify, apply every gate, merge, log.
 # Never uses admin override, never force-pushes. Gates enforced on EVERY merge (no mode skips them):
-#   1 exact head sha   2 ticket spec exists and the diff is inside allowed_files   3 required CI green
+#   1 exact head sha   2 ticket spec exists, the diff is non-empty and inside allowed_files, and required checks are green
+#   3 required CI green
 #   4 a recorded review verdict at that exact head by a reviewer other than the recorded author (every tier, A included)
 #   5 tier C only: additionally a recorded security verdict from lanes.security_lanes, same independence rule
-# A missing ticket spec refuses. The note is free text for the log; it unlocks nothing.
+# A missing ticket spec or an empty diff refuses. The note is free text for the log; it unlocks nothing.
 # Env: COO_SEAT=1   a CEO seat merges tier A/B only (config merge.seat_merge must be true; gate-loosening paths refused).
 #      COO_ALLOW_EXTRA=1  overrides ONLY the "files outside allowed_files" refusal; the note must start with "ALLOW_EXTRA:"
-#                         and the override is logged. It never overrides a missing spec.
+#                         and the override is logged. It never overrides a missing spec, an empty diff or missing/failing checks.
 set -uo pipefail
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 DRY=0; [ "${1:-}" = "--dry-run" ] && { DRY=1; shift; }
@@ -132,12 +133,14 @@ FILES=$(gh api "repos/$ORG/$R/pulls/$N/files" --paginate --jq '.[].filename')
 TIER=$(printf '%s\n' "$FILES" | python3 "$HERE/tier.py" --repo-globs-json "$REPO_GLOBS") || { echo "STOPPED: could not read changed files for PR #$N"; exit 1; }
 TIER=${TIER%%$'\n'*}
 [ -n "$TIER" ] || { echo "STOPPED: could not read changed files for PR #$N"; exit 1; }
-AF=$(python3 "$HERE/coo-allowed-files.py" "$R" "$N" 2>&1); AFRC=$?; echo "$AF" | tail -1
+AF=$(python3 "$HERE/coo-allowed-files.py" --finished-job "$R" "$N" 2>&1); AFRC=$?; echo "$AF" | tail -1
 if [ $AFRC = 3 ]; then echo "REFUSED: no ticket spec to verify the diff against"; exit 5; fi
+if [ $AFRC = 4 ]; then echo "REFUSED: the PR has no changed files (empty diff)"; exit 5; fi
 if [ $AFRC = 5 ]; then
   case "$NOTE" in ALLOW_EXTRA:*) [ -n "${COO_ALLOW_EXTRA:-}" ] || { echo "REFUSED: files outside the ticket's allowed_files"; exit 5; }
     echo "WARNING: allowed_files override in use: $NOTE" >&2;;
   *) echo "REFUSED: files outside the ticket's allowed_files"; exit 5;; esac
+elif [ $AFRC = 6 ]; then echo "REFUSED: required CI is not green"; exit 6
 elif [ $AFRC != 0 ]; then echo "REFUSED: allowed_files check failed (rc $AFRC)"; exit 5; fi
 python3 "$HERE/coo-ci.py" "$R" "$N" || { echo "REFUSED: required CI is not green"; exit 6; }
 KINDS=review; LANES=""

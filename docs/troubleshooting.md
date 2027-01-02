@@ -95,6 +95,8 @@ The final doctor line is `doctor: <n> OK, <m> need repair` and the exit code is 
 ## Ticket files (`coo-allowed-files.py` and `spec.py`)
 
 - `allowed-files: OUTSIDE <paths>`: the PR changes files not listed in the ticket's `allowed_files`. Move the change back inside the list, or update the ticket first.
+- `allowed-files: no changed files in PR; refusing an empty diff`: the PR has zero changed files (`changedFiles` below 1). Push the intended change so the PR has a real diff; an empty PR cannot merge. An empty file list with a positive `changedFiles` is reported by the truncated line below instead.
+- `allowed-files: checks not green: <names>`: `coo-ship` runs the finished-job check, and a required check failed, is pending, did not run, or no check result was reported. Wait for the checks or fix the named ones.
 - `allowed-files: no linked ticket`: the PR body or title does not say `Closes #N`, `Fixes #N` or `Resolves #N`. Add the link.
 - `allowed-files: ticket #<n> was not written or approved by a trusted author`: ask a repository owner, member or collaborator to write or approve the ticket, or add the trust label.
 - `allowed-files: ticket #<n> has no valid spec (<reason>)`: fix the fenced block in the ticket. Reasons: `no fenced block with task_class`, `missing field <name>`, `bad tier`, `empty allowed_files`, `more than <n> files without split`, `paths not on main: <paths>`.
@@ -120,8 +122,9 @@ The final doctor line is `doctor: <n> OK, <m> need repair` and the exit code is 
 - `STOPPED: new review failed at PR #<n> head <new>`: the new review did not pass. See [fix a failed review](how-to/fix-failed-review-or-check.md).
 - `STOPPED: new security verdict needed at PR #<n> head <new>`: tier C needs a security verdict at the new head. Run the security lane and record it.
 - `REFUSED: no ticket spec to verify the diff against`: the PR has no linked ticket with a valid spec. Add `Closes #N` and a valid spec to the ticket.
-- `REFUSED: files outside the ticket's allowed_files`, `REFUSED: allowed_files check failed (rc <n>)`: the diff leaves `allowed_files` or cannot be checked. Fix the ticket or the diff. A maintainer can pass `COO_ALLOW_EXTRA=1` with a note starting `ALLOW_EXTRA:` only for the outside-files refusal.
-- `REFUSED: required CI is not green`: a required check failed, is pending, or did not run. Read `ci: not green: <names>` above it and fix that check.
+- `REFUSED: the PR has no changed files (empty diff)`: the PR has zero changed files. Push the intended change; an empty PR cannot merge and the outside-files override does not bypass this refusal.
+- `REFUSED: files outside the ticket's allowed_files`, `REFUSED: allowed_files check failed (rc <n>)`: the diff leaves `allowed_files` or cannot be checked. Fix the ticket or the diff. A maintainer can pass `COO_ALLOW_EXTRA=1` with a note starting `ALLOW_EXTRA:` only for the outside-files refusal; it never bypasses an empty diff or missing, pending or failing required checks.
+- `REFUSED: required CI is not green`: a required check failed, is pending, or did not run. Read `ci: not green: <names>` or `allowed-files: checks not green: <names>` above it and fix that check.
 - `REFUSED: tier C needs lanes.security_lanes set in config (no security lane configured)`: configure `lanes.security_lanes` before shipping tier C work.
 - `REFUSED (seat): merge.seat_merge is off in config`, `REFUSED (seat): tier <tier> is CTO-stamped; file for-stamp`, `REFUSED (seat): gate-related paths need the CTO countersign: <paths>`: a seat merge may cover only tier A or B when `merge.seat_merge` is on and no gate-loosening path is touched. Send the change to the CTO.
 - `REFUSED: verdict gate failed for tier <tier>`: no valid independent verdict exists at this exact head (tier C also needs a security verdict). Run review on this head.
